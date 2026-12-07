@@ -1451,7 +1451,7 @@ function verwerkImport(){
       d.innerHTML=`<summary><input type="checkbox" ${s.actief?'checked':''} style="margin-right:6px" data-act> Blad “${esc(s.naam)}” — ${fmtN0.format(r.regels)} regels, provisie ${eur(r.prov)} ${r.geschat?`<span class="pill warn">geschat ${eur(r.geschat)}</span>`:''} ${s.map.prov>-1?'<span class="pill ok">provisiekolom</span>':''} ${s.profiel?'<span class="pill">kolomprofiel</span>':''}</summary>
       <div class="grid g4" style="margin-top:10px">${velden.map(([k,l])=>`<div><label>${l}</label>${sel(k)}</div>`).join('')}</div>
       <div class="tabelwrap" style="margin-top:10px"><table><thead><tr><th>Branche</th><th class="r">Provisie</th></tr></thead><tbody>
-      ${BRANCHES.filter(b=>r.branche[b.id]).map(b=>`<tr><td>${b.naam}</td><td class="r">${eur(r.branche[b.id])}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Geen provisie gevonden</td></tr>'}
+      ${BRANCHES.filter(b=>r.branche[b.id]).map(b=>`<tr><td>${b.naam}</td><td class="r">${eur(r.branche[b.id])}</td></tr>`).join('')||`<tr><td colspan=2 class="muted">${s.map.rhz>-1&&r.rhz&&r.rhz.some(x=>x>0)?`Geen doorlopende provisie: dit overzicht levert ${fmtN0.format(r.rhz.reduce((a,b)=>a+b,0))} renteherzieningen voor het hypotheek-vervolgadvies`:'Geen provisie gevonden'}</td></tr>`}
       <tr class="tot"><td>Relaties ${fmtN0.format(r.rel.size)} · polissen ${fmtN0.format(r.polissen.size)} · premie ${eur(r.premie)}</td><td class="r">${eur(r.prov)}</td></tr></tbody></table></div>`;
       d.querySelector('[data-act]').onclick=ev=>ev.stopPropagation();
       d.querySelector('[data-act]').onchange=ev=>{ s.actief=ev.target.checked; verwerkImport(); };
