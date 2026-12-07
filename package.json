@@ -1,0 +1,11 @@
+{
+  "name": "portefeuillewaardering",
+  "private": true,
+  "description": "Tests voor de standalone waarderingstool (index.html). De tool zelf heeft geen build-step en geen afhankelijkheden.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

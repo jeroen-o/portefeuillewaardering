@@ -6,3 +6,8 @@
 waardering-*.json
 *.png
 *.json
+!package.json
+!package-lock.json
+node_modules/
+test-results/
+playwright-report/
