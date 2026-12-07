@@ -123,3 +123,20 @@ test('download valt in een iframe zonder allow-downloads terug op een nieuw vens
   const [dl] = await Promise.all([page.context().waitForEvent('page').then(p => p.waitForEvent('download')), app.getByRole('button', { name: 'Excel-export' }).click()]);
   expect(dl.suggestedFilename()).toMatch(/\.xlsx$/);
 });
+
+test('homepage en handleiding laden en linken naar de tool', async ({ page }) => {
+  const fouten = await bewaak(page);
+  for (const pagina of ['/home.html', '/handleiding.html']) {
+    await page.goto(pagina);
+    await expect(page.locator('h1')).toBeVisible();
+    for (const href of await page.$$eval('a[href$=".html"]', a => a.map(x => x.getAttribute('href')))) {
+      expect((await page.request.get('/' + href.replace(/^\//, ''))).ok()).toBeTruthy();
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const pagina of ['/home.html', '/handleiding.html']) {
+    await page.goto(pagina);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  expect(fouten).toEqual([]);
+});

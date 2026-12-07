@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handleiding portefeuillewaardering</title>
+<meta name="description" content="Stap-voor-stap handleiding bij de tool Portefeuillewaardering.">
+<style>
+:root{
+  --hb-primair:#1c4a73; --hb-primair-2:#1d4273; --hb-accent:#3987cd; --hb-accent-zacht:#eaf3fb;
+  --hb-waarsch:#f89406; --hb-waarsch-zacht:#fff4e5;
+  --bg:#f1f1f1; --kaart:#ffffff; --tekst:#1c2430; --tekst-2:#5b6676; --lijn:#d2d2d2; --code:#f6f8fa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f1520; --kaart:#18212f; --tekst:#e7ecf3; --tekst-2:#9fadbf; --lijn:#2a3546; --hb-accent-zacht:#132a40; --hb-waarsch-zacht:#3a2a10; --hb-primair-2:#123456; --code:#0f1724; }
+}
+:root[data-theme="dark"]{ --bg:#0f1520; --kaart:#18212f; --tekst:#e7ecf3; --tekst-2:#9fadbf; --lijn:#2a3546; --hb-accent-zacht:#132a40; --hb-waarsch-zacht:#3a2a10; --hb-primair-2:#123456; --code:#0f1724; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.6 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--hb-accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header{background:var(--hb-primair);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+header .merk{font-weight:600;font-size:18px;color:#fff;text-decoration:none}
+header nav{display:flex;gap:4px;flex-wrap:wrap}
+header nav a{color:#dbe6f5;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:15px}
+header nav a:hover,header nav a.actief{background:#ffffff1f;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--hb-accent);color:#fff;border:0;border-radius:6px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.sec{background:transparent;color:inherit;border:1px solid currentColor}
+.btn:hover{filter:brightness(1.06)}
+.kaart{background:var(--kaart);border:1px solid var(--lijn);border-radius:8px;padding:20px}
+.let{background:var(--hb-accent-zacht);border-left:4px solid var(--hb-accent);padding:12px 14px;border-radius:6px;font-size:15px;margin:14px 0}
+.let.afm{background:var(--hb-waarsch-zacht);border-left-color:var(--hb-waarsch)}
+.let.afm::before{content:"AFM / compliance — ";font-weight:700}
+.muted{color:var(--tekst-2)}
+code,pre{font-family:Consolas,"SFMono-Regular",Menlo,monospace;font-size:13.5px;background:var(--code);border:1px solid var(--lijn);border-radius:4px}
+code{padding:1px 5px}
+pre{padding:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px;border-bottom:1px solid var(--lijn);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--tekst-2)}
+td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabelwrap{overflow-x:auto}
+footer{border-top:1px solid var(--lijn);margin-top:48px;padding:24px 0 40px;font-size:14px;color:var(--tekst-2)}
+@media print{header nav,.geen-print{display:none!important}body{background:#fff;color:#000}.kaart{border-color:#ccc}}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;padding-top:32px}
+.toc{position:sticky;top:16px;align-self:start;font-size:14.5px}
+.toc ol{padding-left:20px;margin:8px 0 16px}.toc li{margin:4px 0}.toc a{color:var(--tekst);text-decoration:none}.toc a:hover{color:var(--hb-accent)}
+article{max-width:760px}
+article h1{font-size:34px;margin:0 0 8px}
+.lead{font-size:18px;color:var(--tekst-2);margin:0 0 24px}
+article h2{font-size:24px;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--lijn);scroll-margin-top:16px}
+article h3{font-size:18px;margin:26px 0 6px}
+article li{margin:4px 0}
+article table{margin:8px 0 14px}
+details{border:1px solid var(--lijn);border-radius:8px;padding:10px 14px;margin-bottom:8px;background:var(--kaart)}
+details summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px}
+.begrippen dt{font-weight:600;margin-top:12px}.begrippen dd{margin:2px 0 0;color:var(--tekst-2)}
+@media (max-width:820px){.layout{grid-template-columns:1fr;gap:8px}.toc{position:static;background:var(--kaart);border:1px solid var(--lijn);border-radius:8px;padding:14px}}
+@media print{.layout{display:block}article{max-width:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="merk" href="home.html">Portefeuillewaardering</a>
+  <nav><a href="home.html">Home</a><a href="handleiding.html" class="actief">Handleiding</a><a href="index.html">Open de tool</a></nav>
+</div></header>
+
+<div class="wrap layout">
+<aside class="toc geen-print" aria-label="Inhoud">
+  <b>Inhoud</b>
+  <ol>
+    <li><a href="#starten">Starten</a></li>
+    <li><a href="#werkwijze">Werkwijze in het kort</a></li>
+    <li><a href="#tabbladen">De tabbladen</a></li>
+    <li><a href="#import">Overzichten importeren</a></li>
+    <li><a href="#methoden">Rekenmethoden</a></li>
+    <li><a href="#standaard">Standaardwaarden</a></li>
+    <li><a href="#betaling">Betalingsvormen</a></li>
+    <li><a href="#fiscaal">Fiscaal</a></li>
+    <li><a href="#bewaren">Opslaan, rapport en export</a></li>
+    <li><a href="#inbedden">Inbedden in een website</a></li>
+    <li><a href="#vragen">Veelgestelde vragen</a></li>
+    <li><a href="#begrippen">Begrippen</a></li>
+  </ol>
+  <button class="btn sec" onclick="afdrukken()">Afdrukken</button>
+</aside>
+
+<article>
+<h1>Handleiding</h1>
+<p class="lead">Hoe u met de tool een assurantiekantoor of portefeuille waardeert, van invoer tot rapport. Elk tabblad in de tool heeft daarnaast een uitklapbare uitleg.</p>
+
+<h2 id="starten">1. Starten</h2>
+<ul>
+  <li>Open de tool via <a href="index.html">deze link</a>. Er is geen account of installatie nodig; alles werkt in de browser, ook offline.</li>
+  <li>Klik op <b>Demo laden</b> om een volledig fictieve voorbeeldportefeuille te zien. Handig om de tool te leren kennen.</li>
+  <li>Voor een eigen waardering: herlaad de pagina (de demo verdwijnt) en vul het tabblad <b>Kantoor &amp; invoer</b> in, of importeer overzichten via <b>Import &amp; analyse</b>.</li>
+</ul>
+<div class="let"><b>Let op:</b> de tool bewaart niets in de browser. Sluit u het venster, dan is de invoer weg. Klik dus tussentijds op <b>Scenario opslaan</b>; met <b>Scenario laden</b> gaat u later verder.</div>
+
+<h2 id="werkwijze">2. Werkwijze in het kort</h2>
+<ol>
+  <li><b>Invoer:</b> provisie per branche, relaties en polissen, directe beloning, onverdiende provisie. Zelf invullen of importeren.</li>
+  <li><b>Verval:</b> vul de historie in (tabblad Historie &amp; verval) of gebruik de schatting uit de polisduur.</li>
+  <li><b>Waardering:</b> kies factoren, kosten, rendementseis en de weging van de methoden. Leg per branche de bron vast.</li>
+  <li><b>Correctie:</b> beoordeel de waardefactoren.</li>
+  <li><b>Transactie:</b> kies de betalingsvorm en bekijk de fiscale gevolgen en het perspectief van de koper.</li>
+  <li><b>Afronden:</b> juridische checklist, varianten vergelijken, rapport afdrukken, scenario opslaan.</li>
+</ol>
+
+<h2 id="tabbladen">3. De tabbladen</h2>
+
+<h3>Kantoor &amp; invoer</h3>
+<p>Basisgegevens (naam, peildatum, doel, rol, transactievorm) en de belangrijkste invoer: de <b>doorlopende provisie per branche</b> per jaar. Verder:</p>
+<ul>
+  <li><b>Relaties en polissen</b>, particulier en zakelijk; gebruikt voor de polisdichtheid.</li>
+  <li><b>Transactievorm:</b> losse portefeuille (activatransactie) of compleet kantoor/BV (aandelentransactie). Bij aandelen vult u ook liquide middelen en schulden in; de aandelenwaarde is dan ondernemingswaarde plus of min dat saldo.</li>
+  <li><b>Directe beloning:</b> aantal abonnees × fee, overige fees en vervolgadvies. Sinds het provisieverbod (2013) is dit voor veel kantoren een groot deel van de inkomsten.</li>
+  <li><b>Hypotheek-vervolgadvies:</b> aantal renteherzieningen per jaar, kans dat de klant terugkomt en de adviesfee.</li>
+  <li><b>Onverdiende provisie</b> (leven, hypotheek, pensioen): het bedrag en het stornopercentage. Het stornorisico wordt van de waarde afgetrokken.</li>
+  <li><b>Volmachtprovisie:</b> het deel dat afhankelijk is van een volmacht. Die gaat niet vanzelf mee naar de koper.</li>
+</ul>
+
+<h3>Import &amp; analyse</h3>
+<p>Inlezen van portefeuille-overzichten van maatschappijen; zie <a href="#import">hoofdstuk 4</a>. Na <b>Overnemen naar kantoorgegevens</b> verschijnt de klantanalyse: leeftijdsopbouw, regio's (en het aandeel in het werkgebied van de koper, op basis van de ingevulde postcodes), concentratie in de top-10-klanten, spreiding over maatschappijen, polisduur en renteherzieningen.</p>
+
+<h3>Historie &amp; verval</h3>
+<p>Het <b>verval</b> is de jaarlijkse krimp van de portefeuille door royementen, overlijden en verhuizing. Het is de belangrijkste aanname na de provisie zelf. Vul de provisie van de afgelopen vijf jaar en de royementen in; de tool berekent het verval per branche, dat u met één klik overneemt. Zonder historie geeft de polisduur uit de import een indicatie: verval ≈ 1 / (1 + gemiddelde polisduur). Dat geldt alleen voor een portefeuille die niet groeit of krimpt.</p>
+
+<h3>Waardering</h3>
+<p>Hier worden drie methoden berekend en gewogen (zie <a href="#methoden">hoofdstuk 5</a>). Per branche stelt u factor, verval, indexatie en bron in. Met de profielen <i>standaard</i>, <i>conservatief</i> en <i>ruim</i> vult u in één keer andere uitgangspunten in. Onderaan staan:</p>
+<ul>
+  <li><b>Gevoeligheidsanalyse:</b> de tornadografiek toont wat er met de eindwaarde gebeurt als elke aanname 20% lager of hoger is. De bovenste balk is de aanname die het meest bepaalt; die verdient de beste onderbouwing.</li>
+  <li><b>Matrix verval × disconteringsvoet:</b> de waarde bij 80%, 100% en 120% van het verval en een rendementseis van 2 procentpunt lager tot 2 procentpunt hoger.</li>
+</ul>
+
+<h3>Rentabiliteit</h3>
+<p>Alleen relevant bij verkoop van een compleet kantoor. Normaliseer de resultatenrekening: vervang de huidige beloning van de ondernemer door een marktconforme beloning en haal eenmalige posten eruit. De rentabiliteitswaarde volgt uit de genormaliseerde winst; de EBITDA-multiple dient als controle. Geef deze methode een gewicht in het tabblad Waardering als u haar wilt meetellen.</p>
+
+<h3>Waardefactoren</h3>
+<p>Twaalf elementen die de waarde verhogen of verlagen, elk met een schuifregelaar: polisdichtheid, aandeel zakelijk, spreiding, leeftijdsopbouw, regio, kwaliteit van dossiers, zorgplichtrisico, volmacht en incasso, ontwikkeling, provisieniveau, overgang van medewerkers en directe beloning. Met <b>Voorstel op basis van cijfers</b> vult de tool een eerste inschatting in uit import, historie en invoer. Pas die daarna zelf aan; de totale correctie is begrensd.</p>
+
+<h3>Koopprijs &amp; koper</h3>
+<p>Kies de koopprijs (standaard de eindwaarde) en de betalingsvorm (zie <a href="#betaling">hoofdstuk 7</a>). Voor de verkoper ziet u het betaalschema en de contante waarde. Voor de koper: kasstroom, terugverdientijd, rendement (IRR), de financiering met annuïteit en de dekkingsgraad (DSCR). Een DSCR onder 1 betekent dat de inkomsten uit de portefeuille de rente, aflossing en betalingen aan de verkoper niet dekken.</p>
+
+<h3>Fiscaal</h3>
+<p>Indicatieve netto-opbrengst voor de verkoper en het belastingvoordeel van goodwill voor de koper; zie <a href="#fiscaal">hoofdstuk 8</a>.</p>
+
+<h3>Juridisch</h3>
+<p>Checklist voor de overdracht met per punt een status: zorgplicht, concurrentie- en relatiebeding, toestemming van verzekeraars, overdracht van onderdelen, personeel (overgang van onderneming), AVG en de klantbrief. Onderaan staan veelgemaakte fouten. De status komt in het rapport.</p>
+
+<h3>Vergelijken</h3>
+<p>Leg een variant vast met een naam (bijvoorbeeld <i>vraagprijs verkoper</i>), pas daarna de aannames aan en leg de volgende vast. Opgeslagen scenariobestanden voegt u ook toe. De kerncijfers staan naast elkaar: waarde per methode, koopprijs, netto-opbrengst, IRR en terugverdientijd. Vastgelegde varianten staan alleen in het geheugen; sla ze op als scenario om ze te bewaren.</p>
+
+<h3>Documenten</h3>
+<p>Een conceptbrief aan klanten over de overdracht en de uitgangspunten (term sheet) voor de koopovereenkomst, automatisch gevuld met de gegevens uit de tool. Beide openen in een nieuw venster om af te drukken of te kopiëren.</p>
+<div class="let afm">De klantbrief en de term sheet zijn concepten. Laat ze juridisch toetsen voordat ze worden gebruikt; een onvolledige of misleidende klantbrief raakt de zorgplicht en kan tot aansprakelijkheid leiden.</div>
+
+<h2 id="import">4. Overzichten importeren</h2>
+<ol>
+  <li>Ga naar <b>Import &amp; analyse</b> en sleep een of meer bestanden (.xls, .xlsx, .csv) in het vak, of klik om te kiezen.</li>
+  <li>Per bestand en per blad toont de tool de herkende kolommen, het aantal regels en de provisie per branche. Controleer vooral de kolom <b>Provisie</b>; incassoprovisie en dergelijke worden genegeerd.</li>
+  <li>Herkent de tool een kolom verkeerd, kies dan de juiste in de keuzelijst. Die koppeling wordt onthouden voor overzichten met dezelfde indeling (in het scenario).</li>
+  <li>Bladen zonder eigen provisie, zoals een totaal- of klantenblad, staan standaard uit om dubbeltelling te voorkomen. Zet een blad aan of uit met het vinkje.</li>
+  <li>Controleer de maatschappijnaam bovenaan elk bestand en klik op <b>Overnemen naar kantoorgegevens</b>.</li>
+</ol>
+<p><b>Herkende kolommen:</b> provisie, premie, betalingstermijn, branche/product, naam, polis- of leningnummer, pakketnummer, status, postcode, huisnummer, adres, geboortedatum, ingangsdatum en renteherzieningsdatum.</p>
+<ul>
+  <li>Maand-, kwartaal- en halfjaarbedragen worden omgerekend naar jaarbedragen, tenzij de kolomkop al <i>jaar</i> vermeldt.</li>
+  <li>Ontbreekt de provisie, dan schat de tool die als percentage van de premie. Dat is zichtbaar als <i>geschat</i>; vervang het liefst door werkelijke cijfers.</li>
+  <li>De branche volgt uit de productomschrijving, anders uit de bladnaam of de bestandsnaam.</li>
+  <li>Relaties worden over alle bestanden ontdubbeld op postcode + huisnummer (of op naam als het adres ontbreekt).</li>
+</ul>
+<div class="let">De bestanden worden alleen in uw browser gelezen en nergens naartoe gestuurd. In scenario, rapport en export komen alleen totalen. Overzichten bevatten wel persoonsgegevens: deel ze met een koper alleen onder geheimhouding en verwijder ze na gebruik.</div>
+
+<h2 id="methoden">5. Rekenmethoden</h2>
+<h3>Factormethode</h3>
+<p>Doorlopende provisie per branche × factor. Voorbeeld: € 40.000 motorrijtuigen × 1,6 = € 64.000. Eenvoudig en gangbaar in de markt, maar de factor verbergt de aannames over verval en kosten. Sinds de opkomst van directe beloning is deze methode alleen minder bruikbaar.</p>
+<h3>Rendementswaarde (DCF)</h3>
+<p>De contante waarde van de netto provisie over de looptijd (standaard 10 jaar):</p>
+<pre>waarde = Σ  provisie × ((1 − verval) × (1 + indexatie))^t × (1 − kostenratio) × (1 − belasting) / (1 + rendementseis)^t     t = 1 … N</pre>
+<p>De kostenratio is het deel van de provisie dat de koper kwijt is aan bediening van de klanten; de rendementseis weerspiegelt het risico.</p>
+<h3>Directe beloning en hypotheekadvies</h3>
+<p>Jaarlijkse omzet uit abonnementen en fees × (1 − kostenratio) × factor. Vervolgadvies bij renteherziening: per jaar het aantal herzieningen × kans × fee, na kosten contant gemaakt.</p>
+<h3>Rentabiliteitswaarde</h3>
+<p>Genormaliseerde winst na belasting × (1 + groei) / (rendementseis − groei). Alleen bij een compleet kantoor.</p>
+<h3>Van basis naar eindwaarde</h3>
+<ol>
+  <li>Gewogen gemiddelde van de methoden (standaard 50% factor, 50% DCF).</li>
+  <li>Plus directe beloning en hypotheek-vervolgadvies.</li>
+  <li>Correctie voor de waardefactoren (in procenten).</li>
+  <li>Min het stornorisico op onverdiende provisie.</li>
+  <li>Bij een aandelentransactie: plus of min liquide middelen en schulden.</li>
+</ol>
+
+<h2 id="standaard">6. Standaardwaarden</h2>
+<p>Bij het openen staan per branche deze voorbeeldwaarden ingevuld:</p>
+<div class="tabelwrap"><table>
+<thead><tr><th>Branche</th><th class="r">Factor</th><th class="r">Verval p.j.</th><th class="r">Indexatie p.j.</th></tr></thead>
+<tbody>
+<tr><td>Motorrijtuigen</td><td class="r">1,6</td><td class="r">10%</td><td class="r">1%</td></tr>
+<tr><td>Brand / opstal / inboedel</td><td class="r">2,2</td><td class="r">6%</td><td class="r">2%</td></tr>
+<tr><td>Aansprakelijkheid</td><td class="r">2,0</td><td class="r">7%</td><td class="r">1%</td></tr>
+<tr><td>Medisch algemeen (zorg)</td><td class="r">0,6</td><td class="r">15%</td><td class="r">0%</td></tr>
+<tr><td>AOV (doorlopende provisie)</td><td class="r">1,8</td><td class="r">7%</td><td class="r">0%</td></tr>
+<tr><td>Overig schade</td><td class="r">1,8</td><td class="r">8%</td><td class="r">1%</td></tr>
+<tr><td>Leven (doorlopende provisie)</td><td class="r">1,0</td><td class="r">12%</td><td class="r">−2%</td></tr>
+</tbody></table></div>
+<p>Verder: kostenratio 45%, rendementseis 12%, looptijd 10 jaar, factor directe beloning 2,0, stornopercentage 15%.</p>
+<div class="let afm">Dit zijn voorbeeldwaarden, geen marktcijfers. Onderbouw factoren en verval per dossier met de eigen historie van het kantoor en actuele marktgegevens, en leg de bron vast in het tabblad Waardering. Een waardering op ongetoetste standaardwaarden kan een koper, verkoper of klant een onjuist beeld geven.</div>
+
+<h2 id="betaling">7. Betalingsvormen</h2>
+<div class="tabelwrap"><table>
+<thead><tr><th>Vorm</th><th>Hoe</th><th>Voor wie gunstig</th></tr></thead>
+<tbody>
+<tr><td><b>Ineens</b></td><td>Volledige koopprijs bij levering.</td><td>Verkoper: zekerheid. Koper: draagt het hele vervalrisico en moet financieren.</td></tr>
+<tr><td><b>Termijnen</b></td><td>Aanbetaling plus vaste termijnen met rente over het restant.</td><td>Spreidt de financiering voor de koper; de verkoper loopt debiteurenrisico.</td></tr>
+<tr><td><b>Winstrecht (earn-out)</b></td><td>Aanbetaling plus een percentage van de provisie die de komende jaren daadwerkelijk binnenkomt. Met staffel per jaar (bijv. <code>100; 80; 60</code>), plafond en bodem. Grondslag: alleen de behouden portefeuille of inclusief nieuwe productie.</td><td>Verdeelt het vervalrisico; de verkoper heeft belang bij een goede overdracht. Vraagt duidelijke afspraken over meten en controle.</td></tr>
+</tbody></table></div>
+<p>Bij winstrecht rekent de tool met drie scenario's: basis, ongunstig (verval × 1,5) en gunstig (verval × 0,5). Met <i>Disconteringsvoet verkoper</i> ziet u wat de betalingen vandaag waard zijn.</p>
+
+<h2 id="fiscaal">8. Fiscaal</h2>
+<p>Standaardtarieven 2026, alle aanpasbaar in het tabblad Fiscaal:</p>
+<div class="tabelwrap"><table><tbody>
+<tr><td>Inkomstenbelasting, toptarief box 1</td><td class="r">49,5%</td></tr>
+<tr><td>MKB-winstvrijstelling</td><td class="r">12,7%</td></tr>
+<tr><td>Stakingsaftrek</td><td class="r">€ 3.630</td></tr>
+<tr><td>Vennootschapsbelasting tot € 200.000 / daarboven</td><td class="r">19% / 25,8%</td></tr>
+<tr><td>Box 2 tot € 68.843 / daarboven</td><td class="r">24,5% / 31%</td></tr>
+<tr><td>Afschrijving goodwill koper (minimaal 10 jaar)</td><td class="r">max. 10% per jaar</td></tr>
+</tbody></table></div>
+<ul>
+  <li><b>Eenmanszaak / vof:</b> stakingswinst = koopprijs − boekwaarde, minus stakingsaftrek en MKB-winstvrijstelling. Een stakingslijfrente verlaagt de direct verschuldigde belasting.</li>
+  <li><b>BV, activa verkocht:</b> Vpb over de boekwinst, daarna eventueel box 2 bij uitkering.</li>
+  <li><b>BV, aandelen verkocht:</b> box 2 over koopprijs − verkrijgingsprijs.</li>
+</ul>
+<div class="let afm">De fiscale berekening is een indicatie. Faciliteiten zoals doorschuiving, de bedrijfsopvolgingsregeling en de exacte toepassing van de stakingslijfrente zitten er niet in. De tarieven wijzigen jaarlijks (voor 2027 is een lagere stakingsaftrek voorgesteld). Laat de fiscale gevolgen altijd toetsen door een fiscalist.</div>
+
+<h2 id="bewaren">9. Opslaan, rapport en export</h2>
+<ul>
+  <li><b>Scenario opslaan</b> downloadt een JSON-bestand met alle invoer en aannames (alleen totalen, geen klantnamen). Met <b>Scenario laden</b> zet u het terug, ook op een andere computer.</li>
+  <li><b>Rapport afdrukken</b> opent het waarderingsrapport in een nieuw venster. Kies daar afdrukken of <i>Opslaan als PDF</i>.</li>
+  <li><b>Excel-export</b> zet alle tabellen in één werkmap: waardering, opbouw, gevoeligheid, hypotheekadvies, betaalschema, fiscaal, vergelijking en meer.</li>
+</ul>
+<p>Sta pop-ups toe voor deze website als er bij afdrukken niets gebeurt.</p>
+
+<h2 id="inbedden">10. Inbedden in een website</h2>
+<p><b>Google Sites:</b> kies <i>Invoegen → Insluiten → Via URL</i> en plak:</p>
+<pre>https://jeroen-o.github.io/portefeuillewaardering/</pre>
+<p>Of gebruik <i>Insluitcode</i>:</p>
+<pre>&lt;iframe src="https://jeroen-o.github.io/portefeuillewaardering/" style="width:100%;height:1200px;border:0"&gt;&lt;/iframe&gt;</pre>
+<ul>
+  <li>Afdrukken werkt ingebed via een nieuw venster. Downloads (Excel, scenario) gaan in een ingebedde versie ook via een nieuw venster met een downloadknop, omdat de beveiliging van de insluiting directe downloads vaak blokkeert.</li>
+  <li>De tool gebruikt geen browseropslag, dus ook ingebed gaat er niets mis met bewaren, maar er wordt ook niets onthouden: sla scenario's op.</li>
+  <li>Geef het blok voldoende hoogte; op een telefoon past de tool zich aan de breedte aan.</li>
+</ul>
+
+<h2 id="vragen">11. Veelgestelde vragen</h2>
+<details><summary>Waarom wijkt de uitkomst af van "provisie × 2"?</summary><p>De tool weegt de factormethode met de rendementswaarde, die rekening houdt met verval, kosten en rendementseis. Daarnaast tellen directe beloning, waardefactoren en stornorisico mee. Zet de weging in het tabblad Waardering op 100% factor om alleen de factormethode te zien.</p></details>
+<details><summary>Welke aanname moet ik het best onderbouwen?</summary><p>Kijk naar de tornadografiek in het tabblad Waardering. De bovenste balk heeft de meeste invloed. Meestal zijn dat de provisie zelf, het verval en de kostenratio.</p></details>
+<details><summary>De import telt dubbel.</summary><p>Waarschijnlijk staat een totaalblad aan naast de detailbladen, of is hetzelfde overzicht twee keer ingelezen. Zet het blad uit of verwijder het bestand.</p></details>
+<details><summary>De provisie is "geschat".</summary><p>Het overzicht bevat geen provisiekolom. De tool rekent met een percentage van de premie. Vraag de maatschappij om een overzicht met provisie, of vul de provisie handmatig in bij Kantoor &amp; invoer.</p></details>
+<details><summary>Kan ik verder waar ik gebleven was?</summary><p>Alleen als u een scenario hebt opgeslagen. De tool bewaart bewust niets in de browser.</p></details>
+<details><summary>Worden mijn bestanden ergens naartoe gestuurd?</summary><p>Nee. Alles gebeurt in uw eigen browser; de tool werkt ook zonder internetverbinding.</p></details>
+<details><summary>Kan ik de tool voor een koper gebruiken?</summary><p>Ja. Zet de rol op Koper; het tabblad Koopprijs &amp; koper laat rendement, terugverdientijd en financierbaarheid zien.</p></details>
+
+<h2 id="begrippen">12. Begrippen</h2>
+<dl class="begrippen">
+  <dt>Doorlopende provisie</dt><dd>Jaarlijks terugkerende provisie op lopende polissen, vooral schade.</dd>
+  <dt>Directe beloning</dt><dd>Vergoeding die de klant zelf betaalt (abonnement, uurtarief, adviesfee); verplicht voor complexe producten sinds 1 januari 2013.</dd>
+  <dt>Verval</dt><dd>Jaarlijks percentage van de portefeuille dat wegvalt door royement, overlijden of verhuizing.</dd>
+  <dt>Indexatie</dt><dd>Jaarlijkse stijging van premie en dus provisie.</dd>
+  <dt>Kostenratio</dt><dd>Deel van de provisie dat opgaat aan bediening van de klanten.</dd>
+  <dt>Rendementseis (disconteringsvoet)</dt><dd>Het rendement dat een koper vraagt voor het risico; hoe hoger, hoe lager de waarde.</dd>
+  <dt>Onverdiende provisie / storno</dt><dd>Vooruitontvangen provisie die (deels) moet worden terugbetaald als de polis vroegtijdig eindigt.</dd>
+  <dt>Winstrecht / earn-out</dt><dd>Deel van de koopprijs dat afhangt van de provisie die na de overdracht werkelijk binnenkomt.</dd>
+  <dt>Activa- of aandelentransactie</dt><dd>Verkoop van alleen de portefeuille (en eventuele inventaris), of van de aandelen van de BV met alles erin.</dd>
+  <dt>IRR</dt><dd>Intern rendement: de rendementseis waarbij de contante waarde van de kasstromen van de koper nul is.</dd>
+  <dt>DSCR</dt><dd>Dekkingsgraad: inkomsten uit de portefeuille gedeeld door rente, aflossing en betalingen aan de verkoper.</dd>
+  <dt>Zorgplicht</dt><dd>De plicht van de adviseur om in het belang van de klant te handelen; geldt ook bij en na overdracht.</dd>
+</dl>
+</article>
+</div>
+
+<footer><div class="wrap">Portefeuillewaardering · <a href="home.html">Home</a> · <a href="index.html">Open de tool</a> · Indicatieve waardering, geen juridisch of fiscaal advies.</div></footer>
+<script>
+function afdrukken(){ let ingebed=false; try{ ingebed=window.self!==window.top; }catch(e){ ingebed=true; }
+  if(ingebed) window.open(location.href.split('#')[0]+'#print','_blank'); else window.print(); }
+if(location.hash==='#print') window.addEventListener('load',()=>setTimeout(()=>window.print(),300));
+</script>
+</body>
+</html>

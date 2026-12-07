@@ -2,7 +2,7 @@
 
 Webtool voor de waardering van assurantiekantoren en -portefeuilles. Eén HTML-bestand, geen build-stap, geen server.
 
-**Live:** https://jeroen-o.github.io/portefeuillewaardering/
+**Live:** https://jeroen-o.github.io/portefeuillewaardering/ · [Over de tool](https://jeroen-o.github.io/portefeuillewaardering/home.html) · [Handleiding](https://jeroen-o.github.io/portefeuillewaardering/handleiding.html)
 
 ## Functies
 
