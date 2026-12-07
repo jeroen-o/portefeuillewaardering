@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portefeuillewaardering</title>
+<!-- SheetJS: alleen nodig voor het inlezen van .xls/.xlsx; alle verwerking gebeurt lokaal in de browser -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --hb-primair:#0b2f5b;      /* Hypotheekbond-huisstijl: donkerblauw */
+  --hb-primair-2:#163f73;
+  --hb-accent:#e3701b;       /* accent oranje */
+  --hb-accent-zacht:#fdf0e6;
+  --hb-groen:#2e7d32; --hb-rood:#c62828;
+  --bg:#f4f6f9; --kaart:#ffffff; --tekst:#1c2430; --tekst-2:#5b6676; --lijn:#dde3ea; --veld:#ffffff;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1520; --kaart:#18212f; --tekst:#e7ecf3; --tekst-2:#9fadbf; --lijn:#2a3546; --veld:#0f1724;
+    --hb-accent-zacht:#3a2615; --hb-primair-2:#2c5a96;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1520; --kaart:#18212f; --tekst:#e7ecf3; --tekst-2:#9fadbf; --lijn:#2a3546; --veld:#0f1724;
+  --hb-accent-zacht:#3a2615; --hb-primair-2:#2c5a96;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tekst);font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:var(--hb-primair);color:#fff;padding:18px 16px}
+header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:600}
+header p{margin:2px 0 0;opacity:.8;font-size:13px}
+.wrap{max-width:1180px;margin:0 auto}
+nav{background:var(--hb-primair-2);position:sticky;top:0;z-index:5;overflow-x:auto}
+nav .wrap{display:flex;gap:2px;padding:0 8px}
+nav button{background:none;border:0;color:#dbe6f5;padding:12px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent}
+nav button.actief{color:#fff;border-bottom-color:var(--hb-accent);font-weight:600}
+main{padding:20px 16px 60px}
+section.tab{display:none}section.tab.actief{display:block}
+.kaart{background:var(--kaart);border:1px solid var(--lijn);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.kaart h2{margin:0 0 4px;font-size:18px;color:var(--tekst)}
+.kaart h3{margin:16px 0 8px;font-size:15px}
+.sub{color:var(--tekst-2);font-size:13px;margin:0 0 14px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+label{display:block;font-size:13px;color:var(--tekst-2);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--lijn);border-radius:7px;background:var(--veld);color:var(--tekst);font:inherit}
+input.num{text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:2px solid var(--hb-accent);outline-offset:0;border-color:transparent}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--lijn);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--tekst-2);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td input{padding:6px 8px}
+tr.tot td{font-weight:700;border-top:2px solid var(--tekst-2)}
+.tabelwrap{overflow-x:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--hb-accent);color:#fff;border:0;border-radius:7px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:transparent;color:var(--tekst);border:1px solid var(--lijn)}
+.btn:hover{filter:brightness(1.06)}
+.knoppen{display:flex;gap:8px;flex-wrap:wrap}
+.kpi{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.kpi div{background:var(--kaart);border:1px solid var(--lijn);border-left:4px solid var(--hb-primair-2);border-radius:var(--radius);padding:12px 14px}
+.kpi div.hl{border-left-color:var(--hb-accent)}
+.kpi small{display:block;color:var(--tekst-2);font-size:12px}
+.kpi b{font-size:21px;font-variant-numeric:tabular-nums}
+.let{background:var(--hb-accent-zacht);border-left:4px solid var(--hb-accent);padding:10px 12px;border-radius:6px;font-size:13px;margin:10px 0}
+.let.afm::before{content:"AFM / compliance — ";font-weight:700}
+.drop{border:2px dashed var(--lijn);border-radius:var(--radius);padding:26px;text-align:center;color:var(--tekst-2);cursor:pointer}
+.drop.over{border-color:var(--hb-accent);background:var(--hb-accent-zacht)}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--lijn);color:var(--tekst)}
+.pill.ok{background:#d9f2dc;color:#1b5e20}.pill.warn{background:#ffe8cc;color:#8a4a00}
+.factor-rij{display:grid;grid-template-columns:1fr 210px 64px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--lijn)}
+.factor-rij small{display:block;color:var(--tekst-2);font-size:12px}
+.factor-rij output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;accent-color:var(--hb-accent)}
+.check li{margin-bottom:6px}
+details{border:1px solid var(--lijn);border-radius:8px;padding:8px 12px;margin-bottom:8px;background:var(--kaart)}
+details summary{cursor:pointer;font-weight:600}
+.pos{color:var(--hb-groen)}.neg{color:var(--hb-rood)}
+.bar{height:10px;border-radius:5px;background:var(--hb-primair-2)}
+.bar.acc{background:var(--hb-accent)}
+.muted{color:var(--tekst-2)}
+@media (max-width:640px){.factor-rij{grid-template-columns:1fr 64px}.factor-rij input{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Portefeuillewaardering</h1><p>Waardering van assurantiekantoren — doorlopende provisie én directe beloning</p></div>
+  <div class="knoppen">
+    <button class="btn sec" style="color:#fff;border-color:#ffffff55" onclick="exportScenario()">Scenario opslaan</button>
+    <label class="btn sec" style="color:#fff;border-color:#ffffff55;margin:0">Scenario laden<input type="file" accept=".json" hidden onchange="importScenario(this)"></label>
+    <button class="btn" onclick="printRapport()">Rapport afdrukken</button>
+  </div>
+</div></header>
+<nav><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap">
+
+<!-- 1 KANTOOR -->
+<section class="tab" id="t-kantoor">
+  <div class="kaart">
+    <h2>Kantoorgegevens</h2>
+    <p class="sub">Basisgegevens van de over te dragen onderneming. Peildatum is de datum waarop de waardering betrekking heeft.</p>
+    <div class="grid g3">
+      <div><label>Naam onderneming</label><input data-k="kantoor.naam"></div>
+      <div><label>Plaats</label><input data-k="kantoor.plaats"></div>
+      <div><label>Peildatum</label><input type="date" data-k="kantoor.peildatum"></div>
+      <div><label>Opdrachtgever</label><input data-k="kantoor.opdrachtgever"></div>
+      <div><label>Doel waardering</label><select data-k="kantoor.doel"><option>Verkoop portefeuille</option><option>Verkoop onderneming (aandelen)</option><option>Bedrijfsopvolging</option><option>Fusie / samenwerking</option><option>Indicatie (intern)</option></select></div>
+      <div><label>Rol</label><select data-k="kantoor.rol"><option>Verkoper</option><option>Koper</option><option>Neutraal</option></select></div>
+      <div><label>Transactievorm</label><select data-k="kantoor.vorm"><option value="activa">Losse portefeuille (activatransactie)</option><option value="aandelen">Compleet kantoor / BV (aandelentransactie)</option></select></div>
+      <div><label>Waarvan volmachtprovisie p.j.</label><input class="num" data-k="kantoor.volmacht" data-t="eur"></div>
+    </div>
+    <div class="grid g3" id="bvVelden" style="margin-top:14px">
+      <div><label>Liquide middelen + vorderingen (overtollig)</label><input class="num" data-k="bv.activa" data-t="eur"></div>
+      <div><label>Schulden, claims en latente belasting</label><input class="num" data-k="bv.verpl" data-t="eur"></div>
+      <div><label class="muted" style="margin-top:22px">Aandelenwaarde = ondernemingswaarde + overtollige liquide middelen/vorderingen − schulden. Bij een aandelentransactie gaan ook verplichtingen en aansprakelijkheid (oude adviezen, Kifid) mee; neem garanties en vrijwaringen op.</label></div>
+    </div>
+  </div>
+
+  <div class="kaart">
+    <h2>Doorlopende provisie per branche</h2>
+    <p class="sub">Jaarbedrag aan doorlopende (prolongatie)provisie. Vul handmatig in of neem over vanuit het tabblad <b>Import</b>.</p>
+    <div class="tabelwrap"><table id="tblProv"><thead><tr><th>Branche</th><th class="r">Bedrag p.j.</th><th class="r">Aandeel</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="kaart">
+      <h2>Relaties en polissen</h2>
+      <div class="tabelwrap"><table><thead><tr><th></th><th class="r">Relaties</th><th class="r">Polissen</th></tr></thead><tbody id="tblRel"></tbody></table></div>
+    </div>
+    <div class="kaart">
+      <h2>Onverdiende provisie</h2>
+      <p class="sub">Afsluitprovisie die bij voortijdig beëindigen kan worden teruggevorderd (storno). Wordt als verplichting in mindering gebracht.</p>
+      <div class="tabelwrap"><table><thead><tr><th></th><th class="r">Bedrag</th><th class="r">Stornorisico</th></tr></thead><tbody id="tblOnv"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="kaart">
+    <h2>Directe beloning (provisieverbod sinds 1-1-2013)</h2>
+    <p class="sub">Voor complexe producten (leven, AOV, hypotheken, pensioen) is sinds 2013 geen provisie meer toegestaan. De waarde zit dan in terugkerende fees: serviceabonnementen, beheervergoedingen en de verwachte vervolgadviezen. Volgens marktonderzoek (DFO, 2023) is de vraag naar portefeuilles met hypotheken en abonnementen substantieel lager dan naar doorlopende schade; houd de factor daarom terughoudend.</p>
+    <div class="grid g4">
+      <div><label>Klanten met serviceabonnement</label><input class="num" data-k="db.abonnees" data-t="int"></div>
+      <div><label>Gemiddelde abonnementsfee p.j.</label><input class="num" data-k="db.fee" data-t="eur"></div>
+      <div><label>Overige terugkerende fees p.j.</label><input class="num" data-k="db.overig" data-t="eur"></div>
+      <div><label>Verwachte vervolgadviezen p.j. (marge)</label><input class="num" data-k="db.vervolg" data-t="eur"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 IMPORT -->
+<section class="tab" id="t-import">
+  <div class="kaart">
+    <h2>Import maatschappij-overzichten</h2>
+    <p class="sub">Sleep portefeuille-overzichten van maatschappijen hierheen (.xls, .xlsx, .csv). De tool herkent kolommen voor provisie, premie, branche, naam en polisnummer en deelt elke regel in bij een branche. Controleer de kolomkoppeling per blad.</p>
+    <div class="drop" id="drop">Bestanden hierheen slepen of <u>klik om te kiezen</u><input type="file" id="fileIn" multiple accept=".xls,.xlsx,.csv" hidden></div>
+    <div class="let">Bestanden worden uitsluitend lokaal in uw browser verwerkt; er wordt niets verstuurd of opgeslagen. Portefeuille-overzichten bevatten persoonsgegevens (soms BSN) — deel ze alleen met een geheimhoudingsovereenkomst (NDA) en verwijder ze na gebruik (AVG).</div>
+    <div class="grid g3" style="margin-top:10px">
+      <div><label>Provisie schatten indien kolom ontbreekt (% van premie)</label><input class="num" data-k="imp.provPct" data-t="pct"></div>
+      <div><label>Particulier / zakelijk herkennen op</label><select data-k="imp.zakRegel"><option value="naam">Naam (BV, VOF, Stichting …)</option><option value="alles-part">Alles particulier</option></select></div>
+    </div>
+  </div>
+  <div id="impLijst"></div>
+  <div class="kaart" id="impTotaal" hidden>
+    <h2>Totaal geïmporteerd</h2>
+    <div class="tabelwrap"><table id="tblImpTot"></table></div>
+    <div class="knoppen" style="margin-top:12px">
+      <button class="btn" onclick="neemImportOver()">Overnemen naar kantoorgegevens</button>
+      <button class="btn sec" onclick="wisImport()">Import wissen</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3 WAARDERING -->
+<section class="tab" id="t-waarde">
+  <div class="kpi" id="kpiWaarde"></div>
+  <div class="kaart">
+    <h2>Parameters per branche</h2>
+    <p class="sub"><b>Factor</b> = veelvoud van de doorlopende jaarprovisie (factormethode). <b>Verval</b> = jaarlijks percentage dat de portefeuille krimpt door royementen en overlopen. <b>Indexatie</b> = autonome premie-/provisiegroei. Standaardwaarden zijn indicatief en moeten per dossier worden onderbouwd.</p>
+    <div class="tabelwrap"><table id="tblPar"></table></div>
+  </div>
+  <div class="grid g2">
+    <div class="kaart">
+      <h2>Rendementswaarde (DCF)</h2>
+      <p class="sub">Contante waarde van de toekomstige netto provisie-inkomsten voor de koper.</p>
+      <div class="grid g2">
+        <div><label>Kostenratio koper (% van provisie)</label><input class="num" data-k="dcf.kosten" data-t="pct"></div>
+        <div><label>Disconteringsvoet (WACC incl. risico-opslag)</label><input class="num" data-k="dcf.rente" data-t="pct"></div>
+        <div><label>Horizon (jaren)</label><input class="num" data-k="dcf.jaren" data-t="int"></div>
+        <div><label>Belastingdruk koper (optioneel)</label><input class="num" data-k="dcf.belasting" data-t="pct"></div>
+      </div>
+    </div>
+    <div class="kaart">
+      <h2>Gewogen eindwaarde</h2>
+      <p class="sub">Weging van de methoden. De factormethode verliest aan betekenis nu verdienmodellen verschuiven naar directe beloning; de rendementswaarde sluit beter aan bij de feitelijke kasstromen.</p>
+      <div class="grid g2">
+        <div><label>Weging factormethode</label><input class="num" data-k="weging.factor" data-t="pct"></div>
+        <div><label>Weging rendementswaarde</label><input class="num" data-k="weging.dcf" data-t="pct"></div>
+        <div><label>Factor directe beloning (× netto fee)</label><input class="num" data-k="db.factor" data-t="dec"></div>
+      </div>
+    </div>
+  </div>
+  <div class="kaart">
+    <h2>Opbouw waarde</h2>
+    <div class="tabelwrap"><table id="tblOpbouw"></table></div>
+  </div>
+  <div class="kaart">
+    <h2>Provisieverloop rendementswaarde</h2>
+    <div class="tabelwrap"><table id="tblDcf"></table></div>
+  </div>
+</section>
+
+<!-- 4 WAARDEFACTOREN -->
+<section class="tab" id="t-factoren">
+  <div class="kaart">
+    <h2>Waardeverhogende en waardeverlagende elementen</h2>
+    <p class="sub">Kwalitatieve correctie op de basiswaarde. Schuif per element van <b>−2</b> (sterk waardeverlagend) tot <b>+2</b> (sterk waardeverhogend). Eén stap = het ingestelde percentage. Waar mogelijk doet de tool een voorstel op basis van de ingevoerde cijfers.</p>
+    <div class="grid g3" style="margin-bottom:8px">
+      <div><label>Correctie per stap</label><input class="num" data-k="corr.stap" data-t="pct"></div>
+      <div><label>Maximale totale correctie (±)</label><input class="num" data-k="corr.max" data-t="pct"></div>
+      <div style="align-self:end"><button class="btn sec" onclick="stelFactorenVoor()">Voorstel op basis van cijfers</button></div>
+    </div>
+    <div id="factorLijst"></div>
+    <div class="kpi" style="margin-top:14px" id="kpiCorr"></div>
+  </div>
+</section>
+
+<!-- 5 KOOPPRIJS -->
+<section class="tab" id="t-koop">
+  <div class="kpi" id="kpiKoop"></div>
+  <div class="grid g2">
+    <div class="kaart">
+      <h2>Betalingsvorm</h2>
+      <div class="grid g2">
+        <div><label>Overeengekomen koopprijs</label><input class="num" data-k="koop.prijs" data-t="eur" placeholder="leeg = eindwaarde"></div>
+        <div><label>Vorm</label><select data-k="koop.vorm"><option value="ineens">Ineens</option><option value="termijnen">Termijnen</option><option value="winstrecht">Winstrecht / earn-out</option></select></div>
+        <div><label>Aanbetaling</label><input class="num" data-k="koop.aanbetaling" data-t="pct"></div>
+        <div><label>Aantal jaren</label><input class="num" data-k="koop.jaren" data-t="int"></div>
+        <div><label>Rente op uitgestelde termijnen</label><input class="num" data-k="koop.rente" data-t="pct"></div>
+        <div><label>Winstrecht: % van gerealiseerde provisie</label><input class="num" data-k="koop.winstPct" data-t="pct"></div>
+        <div><label>Disconteringsvoet verkoper</label><input class="num" data-k="koop.discVerkoper" data-t="pct"></div>
+        <div><label>Scenario provisieontwikkeling winstrecht</label><select data-k="koop.scen"><option value="basis">Basis (verval als ingesteld)</option><option value="slecht">Ongunstig (verval × 1,5)</option><option value="goed">Gunstig (verval × 0,5)</option></select></div>
+      </div>
+    </div>
+    <div class="kaart">
+      <h2>Toelichting</h2>
+      <ul class="check" id="koopUitleg"></ul>
+      <div class="let afm">Fiscale gevolgen (stakingswinst, waardering van de vordering op de koper, rente, winstrecht als inkomen) zijn hier niet doorgerekend. Laat elke betalingsstructuur toetsen door een fiscalist voordat deze wordt overeengekomen.</div>
+    </div>
+  </div>
+  <div class="kaart">
+    <h2>Betalingsschema</h2>
+    <div class="tabelwrap"><table id="tblSchema"></table></div>
+  </div>
+</section>
+
+<!-- 6 JURIDISCH / FISCAAL -->
+<section class="tab" id="t-jur">
+  <div class="let afm">Deze checklist is een hulpmiddel en geen juridisch of fiscaal advies. De zorgplicht jegens klanten blijft gelden en moet bij overdracht aantoonbaar geborgd zijn (o.a. informeren van klanten over de nieuwe adviseur, dossieroverdracht, Wft-vergunning van de koper). Laat de koopovereenkomst opstellen of toetsen door een advocaat.</div>
+  <div class="kaart">
+    <h2>Checklist overdracht</h2>
+    <p class="sub">Vink af wat is geregeld. De status komt in het rapport.</p>
+    <div id="checkLijst"></div>
+  </div>
+  <div class="kaart">
+    <h2>Notities</h2>
+    <textarea rows="6" data-k="notities" placeholder="Bijzonderheden, afspraken, open punten …"></textarea>
+  </div>
+</section>
+
+</div></main>
+
+<script>
+"use strict";
+/* ================= Formattering (NL) ================= */
+const fmtEUR = new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:0});
+const fmtEUR2 = new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtN0 = new Intl.NumberFormat('nl-NL',{maximumFractionDigits:0});
+const fmtN1 = new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmtN2 = new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur = v => fmtEUR.format(Math.round(v||0)).replace(/ /g,' ');
+const eur2 = v => fmtEUR2.format(v||0).replace(/ /g,' ');
+const pct = (v,d=1) => (d===0?fmtN0:fmtN1).format((v||0)*100)+'%';
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/** Parse een getal uit NL- of EN-notatie ("1.234,56", "1,234.56", "€ 1 234"). */
+function parseNum(v){
+  if(v==null||v==='') return 0;
+  if(typeof v==='number') return isFinite(v)?v:0;
+  let s=String(v).replace(/[€\s %]/g,'');
+  if(!s) return 0;
+  const lc=s.lastIndexOf(','), ld=s.lastIndexOf('.');
+  if(lc>-1 && ld>-1){ s = lc>ld ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,''); }
+  else if(lc>-1){ const dec=s.length-lc-1; s = (dec===3 && s.split(',').length>1 && !/^-?0,/.test(s)) ? s.replace(/,/g,'') : s.replace(',','.'); }
+  else if(ld>-1 && s.split('.').length>2){ s=s.replace(/\./g,''); }
+  const n=parseFloat(s); return isFinite(n)?n:0;
+}
+
+/* ================= Model ================= */
+const BRANCHES = [
+  {id:'motor', naam:'Motorrijtuigen', factor:1.6, verval:.10, index:.01},
+  {id:'brand', naam:'Brand / opstal / inboedel', factor:2.2, verval:.06, index:.02},
+  {id:'aansp', naam:'Aansprakelijkheid', factor:2.0, verval:.07, index:.01},
+  {id:'zorg',  naam:'Medisch algemeen (zorg)', factor:0.6, verval:.15, index:.00},
+  {id:'aov',   naam:'AOV (doorlopende provisie)', factor:1.8, verval:.07, index:.00},
+  {id:'overig',naam:'Overig schade (RB, reis, ongevallen …)', factor:1.8, verval:.08, index:.01},
+  {id:'leven', naam:'Leven (doorlopende provisie)', factor:1.0, verval:.12, index:-.02},
+];
+const ONV = [{id:'leven',naam:'Leven'},{id:'hyp',naam:'Hypotheken'},{id:'pensioen',naam:'Pensioen'}];
+
+const FACTOREN = [
+  {id:'polpr', t:'Polisdichtheid (polissen per relatie)', s:'Meer polissen per relatie = hechtere klantbinding en lager verval.'},
+  {id:'zak', t:'Aandeel zakelijke relaties', s:'Zakelijke portefeuille is doorgaans stabieler en rendabeler, maar vraagt specialistische kennis.'},
+  {id:'conc', t:'Spreiding over maatschappijen', s:'Afhankelijkheid van één maatschappij of één grote klant verlaagt de waarde.'},
+  {id:'leeft', t:'Leeftijdsopbouw klantenbestand', s:'Vergrijsd bestand = hoger natuurlijk verval; jonge klanten = groeipotentieel.'},
+  {id:'regio', t:'Regionale concentratie / aansluiting bij koper', s:'Klanten in het werkgebied van de koper zijn beter te bedienen en te behouden.'},
+  {id:'data', t:'Kwaliteit dossiers en klantdata', s:'Volledige, actuele dossiers (KYC, inventarisatie) zijn essentieel voor zorgplicht en migratie.'},
+  {id:'zorgpl', t:'Achterstallig onderhoud / zorgplichtrisico', s:'Verouderde adviezen (bv. beleggingsverzekeringen, AOV) vergen hersteladvies na overdracht.'},
+  {id:'incasso', t:'Volmacht / volmachtwaardigheid en eigen incasso', s:'Doorlopende schadeportefeuilles die (na overname) in volmacht passen worden hoger gewaardeerd; eigen incasso geeft extra klantcontact.'},
+  {id:'groei', t:'Ontwikkeling laatste 3 jaar', s:'Groeiende provisie is waardeverhogend; structurele krimp waardeverlagend.'},
+  {id:'provniv', t:'Provisieniveau t.o.v. markt', s:'Bovengemiddelde provisiepercentages lopen risico op afbouw bij herziening.'},
+  {id:'pers', t:'Overgang medewerkers / relatiebeding', s:'Meegaande medewerkers met klantcontact borgen de binding; zonder relatiebeding risico op wegloop.'},
+  {id:'db', t:'Mate van directe beloning / abonnementen', s:'Klanten met serviceabonnement geven voorspelbare, provisie-onafhankelijke inkomsten.'},
+];
+
+const CHECKS = [
+  ['Juridisch – overdracht', [
+    'Wft-vergunning koper dekt alle over te dragen productcategorieën',
+    'Klanten tijdig en schriftelijk geïnformeerd over overdracht en nieuwe adviseur',
+    'Dossiers volledig overgedragen (inventarisatie, adviesrapport, klantprofiel)',
+    'Afspraken over verantwoordelijkheid voor het oorspronkelijke advies (vrijwaring verkoper)',
+    'Afspraken over verantwoordelijkheid voor hersteladvies (bv. beleggingsverzekeringen)',
+    'Aansluiting dekking bij gewijzigde omstandigheden klant na overdracht belegd bij koper',
+    'Concurrentie- en relatiebeding verkoper (duur, werkgebied, boete) vastgelegd',
+    'Zonder beding: risico dat verkoper klanten terughaalt beoordeeld (vgl. HR Kolkman/Cornelisse, ECLI:NL:HR:1997:ZC2410); boeteclausule en koopprijsverrekening opgenomen',
+    'Relatiebeding / geheimhouding medewerkers verkoper gecontroleerd (risico onrechtmatig gebruik klantgegevens)',
+    'Toestemming/medewerking verzekeraars voor overdracht (art. 4:103 lid 4 Wft); ontbindingsrecht koper zonder schadevergoeding als die uitblijft',
+    'Alle onderdelen afzonderlijk geleverd: klantcontracten, polisadministratie, dossiers, website/domein, telefoonnummers (een portefeuille is als zodanig geen goed – HR 6 december 2019)',
+    'Activatransactie: overdracht van lopende contracten (huur, leasing, software, samenwerkingen) via contractsoverneming met medewerking van de wederpartij (art. 6:159 BW)',
+    'Personeel: beoordeeld of sprake is van overgang van onderneming (art. 7:662 e.v. BW) — medewerkers gaan dan van rechtswege mee met behoud van arbeidsvoorwaarden; overdrager blijft nog één jaar hoofdelijk aansprakelijk (art. 7:663 BW)',
+    'AVG: grondslag en verwerkersafspraken voor overdracht persoonsgegevens',
+    'Lopende klachten, Kifid-procedures en schadeclaims geïnventariseerd',
+  ]],
+  ['Fiscaal', [
+    'Activa- of aandelentransactie: keuze en gevolgen beoordeeld',
+    'Stakingswinst en eventuele faciliteiten (stakingslijfrente, doorschuiving) beoordeeld',
+    'Betaling in termijnen: zakelijke rente, zekerheden en waardering vordering vastgelegd',
+    'Winstrecht: variant (vast %, plafond, looptijd) en fiscale kwalificatie getoetst',
+    'BTW-positie (vrijgestelde bemiddeling) en overdrachtsbelasting n.v.t. gecontroleerd',
+  ]],
+  ['Koopovereenkomst – aandachtspunten', [
+    'Koper: garanties over omvang provisie, verval en ontbrekende dossiers',
+    'Koper: koopprijsaanpassing bij afwijkende provisie in het eerste jaar',
+    'Verkoper: zekerheid voor uitgestelde betaling (pandrecht, garantie, borgstelling)',
+    'Verkoper: inzage- en controlerecht bij winstrecht / earn-out',
+    'Storno- en terugboekingsregeling voor onverdiende provisie (gebruikelijk voor rekening verkoper)',
+    'Nieuwe afspraken met verkoper (overgangsperiode, introductie bij klanten)',
+  ]],
+];
+
+function standaardState(){
+  return {
+    kantoor:{naam:'',plaats:'',peildatum:new Date().toISOString().slice(0,10),opdrachtgever:'',doel:'Verkoop portefeuille',rol:'Verkoper',vorm:'activa',volmacht:0},
+    bv:{activa:0,verpl:0},
+    prov:Object.fromEntries(BRANCHES.map(b=>[b.id,0])),
+    par:Object.fromEntries(BRANCHES.map(b=>[b.id,{factor:b.factor,verval:b.verval,index:b.index}])),
+    rel:{part:{rel:0,pol:0},zak:{rel:0,pol:0}},
+    onv:Object.fromEntries(ONV.map(o=>[o.id,{bedrag:0,storno:.15}])),
+    db:{abonnees:0,fee:0,overig:0,vervolg:0,factor:2.0},
+    dcf:{kosten:.45,rente:.12,jaren:10,belasting:0},
+    weging:{factor:.5,dcf:.5},
+    corr:{stap:.025,max:.25,w:Object.fromEntries(FACTOREN.map(f=>[f.id,0]))},
+    imp:{provPct:.20,zakRegel:'naam'},
+    koop:{prijs:0,vorm:'ineens',aanbetaling:.40,jaren:3,rente:.04,winstPct:1.0,discVerkoper:.06,scen:'basis'},
+    checks:{},
+    notities:'',
+  };
+}
+let S = standaardState();
+let IMPORT = []; // [{bestand, sheets:[{naam, kop, rijen, map, actief, res}]}]
+
+const getK = k => k.split('.').reduce((o,p)=>o?.[p],S);
+function setK(k,v){ const p=k.split('.'); let o=S; for(let i=0;i<p.length-1;i++) o=o[p[i]]; o[p.at(-1)]=v; }
+
+/* ================= Invoervelden ================= */
+function toonWaarde(v,t){
+  if(t==='eur') return v? fmtN0.format(Math.round(v)) : '';
+  if(t==='pct') return fmtN1.format((v||0)*100).replace(/,0$/,'');
+  if(t==='dec') return fmtN2.format(v||0);
+  if(t==='int') return v? fmtN0.format(v):'';
+  return v??'';
+}
+function leesWaarde(s,t){
+  if(t==='pct') return parseNum(s)/100;
+  if(t==='int'||t==='eur') return Math.round(parseNum(String(s).replace(/\./g,''))); // NL: punt = duizendtal
+  if(t==='dec') return parseNum(s);
+  return s;
+}
+function koppelVeld(el,k,t){
+  el.value = toonWaarde(k?getK(k):el._get(),t);
+  el.addEventListener('input',()=>{ const v=leesWaarde(el.value,t); k?setK(k,v):el._set(v); herbereken(false); });
+  el.addEventListener('blur',()=>{ el.value = toonWaarde(k?getK(k):el._get(),t); });
+  if(t==='eur'||t==='int'){ el.inputMode='numeric';
+    el.addEventListener('input',()=>{ // thousand separators live
+      const pos=el.value.length-el.selectionStart; const raw=el.value.replace(/[^\d-]/g,'');
+      if(raw===''||raw==='-') return; el.value=fmtN0.format(+raw); const np=Math.max(0,el.value.length-pos); el.setSelectionRange(np,np); });
+  } else if(t) el.inputMode='decimal';
+}
+function veld(get,set,t,cls='num'){
+  const i=document.createElement('input'); i.className=cls; i._get=get; i._set=set; koppelVeld(i,null,t); return i;
+}
+
+/* ================= Opbouw UI ================= */
+const TABS=[['kantoor','1. Kantoor & invoer'],['import','2. Import overzichten'],['waarde','3. Waardering'],['factoren','4. Waardefactoren'],['koop','5. Koopprijs & betaling'],['jur','6. Juridisch & fiscaal']];
+function bouwTabs(){
+  const n=document.getElementById('tabs');
+  TABS.forEach(([id,t],i)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=()=>toonTab(id); b.dataset.id=id; n.appendChild(b); });
+  toonTab('kantoor');
+}
+function toonTab(id){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('actief',b.dataset.id===id));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('actief',s.id==='t-'+id));
+  window.scrollTo({top:0});
+}
+
+function bouwInvoer(){
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    const k=el.dataset.k,t=el.dataset.t;
+    if(el.tagName==='SELECT'||el.tagName==='TEXTAREA'||(el.type==='date')||(!t&&el.tagName==='INPUT')){
+      el.value=getK(k)??''; el.oninput=el.onchange=()=>{ setK(k,el.value); herbereken(false); };
+    } else koppelVeld(el,k,t);
+  });
+  // provisie per branche
+  const tb=document.querySelector('#tblProv tbody'); tb.innerHTML='';
+  BRANCHES.forEach(b=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${b.naam}</td><td class="r"></td><td class="r" data-aandeel="${b.id}"></td>`;
+    tr.children[1].appendChild(veld(()=>S.prov[b.id],v=>S.prov[b.id]=v,'eur')); tb.appendChild(tr);
+  });
+  const tt=document.createElement('tr'); tt.className='tot'; tt.innerHTML='<td>Totaal doorlopende provisie</td><td class="r" id="provTot"></td><td class="r">100%</td>'; tb.appendChild(tt);
+  // relaties
+  const tr2=document.getElementById('tblRel'); tr2.innerHTML='';
+  [['part','Particulier'],['zak','Zakelijk']].forEach(([id,n])=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${n}</td><td class="r"></td><td class="r"></td>`;
+    tr.children[1].appendChild(veld(()=>S.rel[id].rel,v=>S.rel[id].rel=v,'int'));
+    tr.children[2].appendChild(veld(()=>S.rel[id].pol,v=>S.rel[id].pol=v,'int')); tr2.appendChild(tr);
+  });
+  tr2.insertAdjacentHTML('beforeend','<tr class="tot"><td>Totaal</td><td class="r" id="relTot"></td><td class="r" id="polTot"></td></tr>');
+  // onverdiend
+  const to=document.getElementById('tblOnv'); to.innerHTML='';
+  ONV.forEach(o=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${o.naam}</td><td class="r"></td><td class="r" style="width:110px"></td>`;
+    tr.children[1].appendChild(veld(()=>S.onv[o.id].bedrag,v=>S.onv[o.id].bedrag=v,'eur'));
+    const p=veld(()=>S.onv[o.id].storno,v=>S.onv[o.id].storno=v,'pct'); p.title='Verwacht percentage dat wordt teruggeboekt';
+    tr.children[2].appendChild(p); to.appendChild(tr);
+  });
+  // parameters
+  const tp=document.getElementById('tblPar');
+  tp.innerHTML='<thead><tr><th>Branche</th><th class="r">Provisie p.j.</th><th class="r">Factor</th><th class="r">Verval p.j.</th><th class="r">Indexatie</th><th class="r">Factorwaarde</th><th class="r">Rendementswaarde</th></tr></thead><tbody></tbody>';
+  BRANCHES.forEach(b=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${b.naam}</td><td class="r" data-pv="${b.id}"></td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r" data-fw="${b.id}"></td><td class="r" data-dw="${b.id}"></td>`;
+    tr.children[2].appendChild(veld(()=>S.par[b.id].factor,v=>S.par[b.id].factor=v,'dec'));
+    tr.children[3].appendChild(veld(()=>S.par[b.id].verval,v=>S.par[b.id].verval=v,'pct'));
+    tr.children[4].appendChild(veld(()=>S.par[b.id].index,v=>S.par[b.id].index=v,'pct'));
+    [2,3,4].forEach(i=>tr.children[i].firstChild.style.width='80px');
+    tp.tBodies[0].appendChild(tr);
+  });
+  tp.tBodies[0].insertAdjacentHTML('beforeend','<tr class="tot"><td>Totaal</td><td class="r" id="parPv"></td><td class="r" id="parGemF"></td><td></td><td></td><td class="r" id="parFw"></td><td class="r" id="parDw"></td></tr>');
+  // factoren
+  const fl=document.getElementById('factorLijst'); fl.innerHTML='';
+  FACTOREN.forEach(f=>{
+    const d=document.createElement('div'); d.className='factor-rij';
+    d.innerHTML=`<div><b>${f.t}</b><small>${f.s}</small><small class="voorstel" data-f="${f.id}"></small></div><input type="range" min="-2" max="2" step="1" value="${S.corr.w[f.id]}"><output></output>`;
+    const r=d.querySelector('input'); r.oninput=()=>{ S.corr.w[f.id]=+r.value; herbereken(false); }; fl.appendChild(d);
+  });
+  // checks
+  const cl=document.getElementById('checkLijst'); cl.innerHTML='';
+  CHECKS.forEach(([kop,items],gi)=>{
+    const det=document.createElement('details'); det.open=gi===0;
+    det.innerHTML=`<summary>${kop} <span class="pill" data-cg="${gi}"></span></summary>`;
+    items.forEach((t,i)=>{
+      const id=gi+'-'+i; const l=document.createElement('label'); l.style.cssText='display:flex;gap:8px;align-items:flex-start;color:var(--tekst);font-size:14px;margin:8px 0';
+      l.innerHTML=`<input type="checkbox" style="width:auto;margin-top:3px"> <span>${t}</span>`;
+      const c=l.querySelector('input'); c.checked=!!S.checks[id]; c.onchange=()=>{ S.checks[id]=c.checked; herbereken(false); };
+      det.appendChild(l);
+    });
+    cl.appendChild(det);
+  });
+}
+
+/* ================= Berekening ================= */
+function scenVerval(v){ return S.koop.scen==='slecht'? Math.min(.95,v*1.5) : S.koop.scen==='goed'? v*.5 : v; }
+
+function bereken(){
+  const R={};
+  R.provTot = BRANCHES.reduce((s,b)=>s+(S.prov[b.id]||0),0);
+  R.rel = S.rel.part.rel+S.rel.zak.rel; R.pol = S.rel.part.pol+S.rel.zak.pol;
+  // factormethode
+  R.fw = {}; R.factorWaarde=0;
+  BRANCHES.forEach(b=>{ R.fw[b.id]=(S.prov[b.id]||0)*S.par[b.id].factor; R.factorWaarde+=R.fw[b.id]; });
+  // DCF per branche
+  const N=Math.max(1,Math.min(30,S.dcf.jaren||10)), r=S.dcf.rente, k=S.dcf.kosten, tax=S.dcf.belasting;
+  R.dw={}; R.dcfWaarde=0; R.reeks=[];
+  for(let t=1;t<=N;t++) R.reeks.push({jaar:t,prov:0,netto:0,cw:0});
+  BRANCHES.forEach(b=>{
+    const p=S.par[b.id]; let w=0;
+    for(let t=1;t<=N;t++){
+      const prov=(S.prov[b.id]||0)*Math.pow((1-p.verval)*(1+p.index),t);
+      const netto=prov*(1-k)*(1-tax); const cw=netto/Math.pow(1+r,t);
+      w+=cw; R.reeks[t-1].prov+=prov; R.reeks[t-1].netto+=netto; R.reeks[t-1].cw+=cw;
+    }
+    R.dw[b.id]=w; R.dcfWaarde+=w;
+  });
+  // directe beloning
+  R.dbOmzet = S.db.abonnees*S.db.fee + S.db.overig + S.db.vervolg;
+  R.dbWaarde = R.dbOmzet*(1-k)*S.db.factor;
+  // onverdiende provisie (verplichting)
+  R.onvTot = ONV.reduce((s,o)=>s+S.onv[o.id].bedrag,0);
+  R.storno = ONV.reduce((s,o)=>s+S.onv[o.id].bedrag*S.onv[o.id].storno,0);
+  // basis
+  const wf=S.weging.factor, wd=S.weging.dcf, ws=(wf+wd)||1;
+  R.basisProv = (R.factorWaarde*wf + R.dcfWaarde*wd)/ws;
+  R.bvSaldo = S.kantoor.vorm==='aandelen' ? (S.bv.activa - S.bv.verpl) : 0;
+  R.basis = R.basisProv + R.dbWaarde - R.storno;
+  // correctie
+  R.corrRuw = FACTOREN.reduce((s,f)=>s+S.corr.w[f.id]*S.corr.stap,0);
+  R.corr = Math.max(-S.corr.max,Math.min(S.corr.max,R.corrRuw));
+  R.eind = R.basis*(1+R.corr) + R.bvSaldo;
+  R.bandLaag = R.eind*.9; R.bandHoog=R.eind*1.1;
+  R.factorEff = R.provTot? R.eind/R.provTot : 0;
+  // kengetallen
+  R.polPerRel = R.rel? R.pol/R.rel : 0;
+  R.zakAandeel = R.rel? S.rel.zak.rel/R.rel : 0;
+  R.provPerRel = R.rel? R.provTot/R.rel : 0;
+  R.gemVerval = R.provTot? BRANCHES.reduce((s,b)=>s+(S.prov[b.id]||0)*S.par[b.id].verval,0)/R.provTot : 0;
+  // koopprijs & schema
+  R.koopprijs = S.koop.prijs>0 ? S.koop.prijs : R.eind;
+  R.schema = betaalSchema(R);
+  return R;
+}
+
+function betaalSchema(R){
+  const P=R.koopprijs, n=Math.max(1,S.koop.jaren||1), dv=S.koop.discVerkoper, rows=[];
+  if(S.koop.vorm==='ineens'){ rows.push({jaar:0,omschr:'Koopprijs bij levering',bedrag:P,rente:0}); }
+  else if(S.koop.vorm==='termijnen'){
+    const aan=P*S.koop.aanbetaling; rows.push({jaar:0,omschr:'Aanbetaling',bedrag:aan,rente:0});
+    let rest=P-aan; const aflos=rest/n;
+    for(let t=1;t<=n;t++){ const rente=rest*S.koop.rente; rows.push({jaar:t,omschr:`Termijn ${t}`,bedrag:aflos,rente}); rest-=aflos; }
+  } else {
+    // winstrecht: aanbetaling + % van gerealiseerde doorlopende provisie per jaar
+    const aan=P*S.koop.aanbetaling; rows.push({jaar:0,omschr:'Aanbetaling',bedrag:aan,rente:0});
+    for(let t=1;t<=n;t++){
+      let prov=0; BRANCHES.forEach(b=>{ const p=S.par[b.id]; prov+=(S.prov[b.id]||0)*Math.pow((1-scenVerval(p.verval))*(1+p.index),t); });
+      rows.push({jaar:t,omschr:`Winstrecht jaar ${t} (${pct(S.koop.winstPct,0)} van ${eur(prov)})`,bedrag:prov*S.koop.winstPct,rente:0});
+    }
+  }
+  let tot=0,cw=0; rows.forEach(r=>{ r.totaal=r.bedrag+r.rente; r.cw=r.totaal/Math.pow(1+dv,r.jaar); tot+=r.totaal; cw+=r.cw; });
+  return {rows,tot,cw};
+}
+
+/* ================= Weergave ================= */
+let R={};
+function herbereken(volledig=true){
+  R=bereken();
+  const $=id=>document.getElementById(id);
+  $('provTot').textContent=eur(R.provTot);
+  BRANCHES.forEach(b=>{
+    document.querySelector(`[data-aandeel="${b.id}"]`).textContent = R.provTot? pct(S.prov[b.id]/R.provTot):'–';
+    document.querySelector(`[data-pv="${b.id}"]`).textContent=eur(S.prov[b.id]);
+    document.querySelector(`[data-fw="${b.id}"]`).textContent=eur(R.fw[b.id]);
+    document.querySelector(`[data-dw="${b.id}"]`).textContent=eur(R.dw[b.id]);
+  });
+  $('relTot').textContent=fmtN0.format(R.rel); $('polTot').textContent=fmtN0.format(R.pol);
+  $('parPv').textContent=eur(R.provTot); $('parFw').textContent=eur(R.factorWaarde); $('parDw').textContent=eur(R.dcfWaarde);
+  $('parGemF').textContent = R.provTot? fmtN2.format(R.factorWaarde/R.provTot)+' gem.':'';
+
+  $('kpiWaarde').innerHTML = kpis([
+    ['Doorlopende provisie p.j.',eur(R.provTot)],
+    ['Factormethode',eur(R.factorWaarde)],
+    ['Rendementswaarde (DCF)',eur(R.dcfWaarde)],
+    ['Eindwaarde (na correctie)',eur(R.eind),1],
+  ]);
+  $('tblOpbouw').innerHTML = `<tbody>
+    <tr><td>Factormethode (weging ${pct(S.weging.factor,0)})</td><td class="r">${eur(R.factorWaarde)}</td></tr>
+    <tr><td>Rendementswaarde (weging ${pct(S.weging.dcf,0)})</td><td class="r">${eur(R.dcfWaarde)}</td></tr>
+    <tr class="tot"><td>Gewogen waarde doorlopende provisie</td><td class="r">${eur(R.basisProv)}</td></tr>
+    <tr><td>Waarde directe beloning (${eur(R.dbOmzet)} p.j. × ${fmtN2.format(1-S.dcf.kosten)} marge × ${fmtN2.format(S.db.factor)})</td><td class="r">${eur(R.dbWaarde)}</td></tr>
+    <tr><td>Af: verwachte storno onverdiende provisie (van ${eur(R.onvTot)})</td><td class="r neg">−${eur(R.storno).replace('€ ','€ ')}</td></tr>
+    <tr class="tot"><td>Basiswaarde</td><td class="r">${eur(R.basis)}</td></tr>
+    <tr><td>Correctie waardefactoren</td><td class="r ${R.corr>=0?'pos':'neg'}">${R.corr>=0?'+':''}${pct(R.corr)}</td></tr>
+    ${S.kantoor.vorm==='aandelen'?`<tr><td>Aandelenwaarde: liquide middelen/vorderingen minus schulden</td><td class="r">${eur(R.bvSaldo)}</td></tr>`:''}
+    <tr class="tot"><td>Eindwaarde</td><td class="r">${eur(R.eind)}</td></tr>
+    <tr><td class="muted">Bandbreedte (±10%)</td><td class="r muted">${eur(R.bandLaag)} – ${eur(R.bandHoog)}</td></tr>
+    <tr><td class="muted">Effectieve factor op doorlopende provisie</td><td class="r muted">${fmtN2.format(R.factorEff)}</td></tr></tbody>`;
+  $('tblDcf').innerHTML = '<thead><tr><th>Jaar</th><th class="r">Provisie</th><th class="r">Netto na kosten</th><th class="r">Contante waarde</th><th style="width:30%"></th></tr></thead><tbody>'+
+    R.reeks.map(x=>`<tr><td>${x.jaar}</td><td class="r">${eur(x.prov)}</td><td class="r">${eur(x.netto)}</td><td class="r">${eur(x.cw)}</td><td><div class="bar" style="width:${R.reeks[0].prov?Math.max(2,x.prov/R.reeks[0].prov*100):0}%"></div></td></tr>`).join('')+
+    `<tr class="tot"><td>Totaal</td><td class="r">${eur(R.reeks.reduce((s,x)=>s+x.prov,0))}</td><td class="r">${eur(R.reeks.reduce((s,x)=>s+x.netto,0))}</td><td class="r">${eur(R.dcfWaarde)}</td><td></td></tr></tbody>`;
+
+  // factoren
+  document.querySelectorAll('#factorLijst .factor-rij').forEach((d,i)=>{
+    const f=FACTOREN[i], v=S.corr.w[f.id]; d.querySelector('input').value=v;
+    const o=d.querySelector('output'); o.textContent=(v>0?'+':'')+pct(v*S.corr.stap); o.className=v>0?'pos':v<0?'neg':'';
+  });
+  toonVoorstellen();
+  $('kpiCorr').innerHTML = kpis([['Totale correctie',(R.corr>=0?'+':'')+pct(R.corr),1],['Basiswaarde',eur(R.basis)],['Eindwaarde',eur(R.eind),1]]);
+
+  // koop
+  const sch=R.schema;
+  $('kpiKoop').innerHTML = kpis([
+    ['Koopprijs (nominaal)',eur(R.koopprijs)],
+    ['Totaal te ontvangen',eur(sch.tot)],
+    ['Contante waarde verkoper',eur(sch.cw),1],
+    ['Verschil met koopprijs',(sch.cw-R.koopprijs>=0?'+':'')+eur(sch.cw-R.koopprijs)],
+  ]);
+  $('tblSchema').innerHTML='<thead><tr><th>Jaar</th><th>Omschrijving</th><th class="r">Hoofdsom</th><th class="r">Rente</th><th class="r">Totaal</th><th class="r">Contante waarde</th></tr></thead><tbody>'+
+    sch.rows.map(r=>`<tr><td>${r.jaar}</td><td>${esc(r.omschr)}</td><td class="r">${eur(r.bedrag)}</td><td class="r">${eur(r.rente)}</td><td class="r">${eur(r.totaal)}</td><td class="r">${eur(r.cw)}</td></tr>`).join('')+
+    `<tr class="tot"><td></td><td>Totaal</td><td class="r">${eur(sch.rows.reduce((s,r)=>s+r.bedrag,0))}</td><td class="r">${eur(sch.rows.reduce((s,r)=>s+r.rente,0))}</td><td class="r">${eur(sch.tot)}</td><td class="r">${eur(sch.cw)}</td></tr></tbody>`;
+  const u={
+    ineens:['Koper betaalt de volledige koopprijs bij levering; het risico op tegenvallend verval ligt volledig bij de koper.','Voor de verkoper de meest zekere vorm; voor de koper vaak financieringsbehoefte.'],
+    termijnen:['Vaste termijnen met rente; het verval-risico ligt bij de koper, het kredietrisico op de koper bij de verkoper.','Verkoper: beding zekerheden (pandrecht op portefeuille, bankgarantie) en een opeisingsclausule bij wanbetaling.','Koper: let op zakelijke rente en de mogelijkheid tot vervroegde aflossing.'],
+    winstrecht:['Koopprijs (deels) afhankelijk van gerealiseerde provisie: verval-risico wordt gedeeld.','Leg vast welke provisie meetelt (alleen overgedragen polissen? ook nieuwe polissen bij bestaande klanten?), met plafond/bodem en looptijd.','Verkoper: inzage- en controlerecht in provisie-afrekeningen van de maatschappijen.','Typische fouten: onduidelijke definitie van "winst", geen afspraak bij herstructurering of doorverkoop door koper.'],
+  }[S.koop.vorm];
+  $('koopUitleg').innerHTML=u.map(x=>`<li>${x}</li>`).join('');
+
+  toonBV();
+  // checks
+  CHECKS.forEach(([,items],gi)=>{ const n=items.filter((_,i)=>S.checks[gi+'-'+i]).length; const p=document.querySelector(`[data-cg="${gi}"]`); p.textContent=`${n}/${items.length}`; p.className='pill '+(n===items.length?'ok':'warn'); });
+}
+function toonBV(){ document.getElementById('bvVelden').style.display = S.kantoor.vorm==='aandelen'?'':'none'; }
+function kpis(arr){ return arr.map(([l,v,h])=>`<div class="${h?'hl':''}"><small>${l}</small><b>${v}</b></div>`).join(''); }
+
+function voorstelWaarden(){
+  const v={};
+  if(R.rel){
+    v.polpr = R.polPerRel>=3?2:R.polPerRel>=2.2?1:R.polPerRel>=1.6?0:R.polPerRel>=1.2?-1:-2;
+    v.zak = R.zakAandeel>=.4?1:R.zakAandeel>=.15?0:-1;
+  }
+  const mij=importMaatschappijen();
+  if(mij.length){ const top=mij[0].prov/(mij.reduce((s,m)=>s+m.prov,0)||1); v.conc = top>.6?-2:top>.4?-1:mij.length>=6?1:0; v._top=top; v._mij=mij[0].naam; }
+  if(R.provTot){ const lv=(S.prov.leven+S.prov.zorg)/R.provTot; if(lv>.3) v.groei=-1; }
+  if(R.provTot && S.kantoor.volmacht) v.incasso = S.kantoor.volmacht/R.provTot>.4?2:S.kantoor.volmacht/R.provTot>.15?1:0;
+  if(R.provTot){ const schade=(R.provTot-S.prov.leven-S.prov.zorg-S.prov.aov)/R.provTot; v._schade=schade; }
+  if(R.dbOmzet && R.provTot) v.db = R.dbOmzet/R.provTot>.25?2:R.dbOmzet/R.provTot>.1?1:0;
+  return v;
+}
+function toonVoorstellen(){
+  const v=voorstelWaarden();
+  document.querySelectorAll('.voorstel').forEach(el=>{
+    const id=el.dataset.f; let t='';
+    if(id==='polpr'&&R.rel) t=`Cijfers: ${fmtN2.format(R.polPerRel)} polissen per relatie → voorstel ${sgn(v.polpr)}`;
+    if(id==='zak'&&R.rel) t=`Cijfers: ${pct(R.zakAandeel)} zakelijke relaties → voorstel ${sgn(v.zak)}`;
+    if(id==='conc'&&v._mij) t=`Import: grootste maatschappij ${esc(v._mij)} = ${pct(v._top)} van provisie → voorstel ${sgn(v.conc)}`;
+    if(id==='groei'&&v.groei!=null) t=`Cijfers: >30% van provisie in leven/zorg (aflopend) → voorstel ${sgn(v.groei)}`;
+    if(id==='incasso'&&v.incasso!=null) t=`Cijfers: volmacht = ${pct(S.kantoor.volmacht/R.provTot)} van provisie → voorstel ${sgn(v.incasso)}`;
+    if(id==='db'&&v.db!=null) t=`Cijfers: directe beloning = ${pct(R.dbOmzet/R.provTot)} van provisie → voorstel ${sgn(v.db)}`;
+    el.textContent=t; el.style.color='var(--hb-accent)';
+  });
+}
+const sgn=x=>(x>0?'+':'')+x;
+function stelFactorenVoor(){ const v=voorstelWaarden(); FACTOREN.forEach(f=>{ if(typeof v[f.id]==='number') S.corr.w[f.id]=v[f.id]; }); herbereken(); }
+
+/* ================= Import ================= */
+const BRANCHE_REGELS = [
+  ['zorg',/zorg|ziektekost|medisch|onvz|zilveren|menzis|\bvgz\b|aanvullend.*verz|basisverz|tandarts/i],
+  ['aov',/\baov\b|arbeidsongeschikt|invalid|inkomen|woonlasten|\bao\b/i],
+  ['leven',/leven|lijfrente|kapitaal|uitvaart|overlijden|monuta|yarden|dela|spaar|beleg|\blp\b|pensioen|hypothe|risico ?verz|orv|natura/i],
+  ['motor',/auto|motor|bromfiets|scooter|kenteken|casco|wagenpark|bestel|vracht|caravan|aanhang|\bwa\b|personenauto|motorrijtuig/i],
+  ['aansp',/aansprak|\bavp\b|\bavb\b|beroepsaans|bedrijfsaans|wettelijke/i],
+  ['brand',/brand|opstal|inboedel|woonhuis|glas|gebouw|bedrijfsschade|uitgebreid|monopolis|woon/i],
+  ['overig',/rechtsbijstand|\bdas\b|\bsrk\b|reis|ongeval|annuler|kostbaarhed|recreat|pleziervaart|boot|fiets|transport|evenement|overig|cyber|geld/i],
+];
+function brancheVan(tekst, bladnaam, bestandsnaam){
+  for(const s of [String(tekst||''), String(bladnaam||'')])
+    for(const [id,re] of BRANCHE_REGELS) if(s && re.test(s)) return id;
+  const f=String(bestandsnaam||'');
+  if(/monuta|dela|yarden/i.test(f)) return 'leven';
+  if(/\bdas\b|arag|srk/i.test(f)) return 'overig';
+  if(/onvz|zilveren|vgz|menzis|cz\b/i.test(f)) return 'zorg';
+  return 'overig';
+}
+const ZAK_RE=/\bb\.?v\.?\b|\bv\.?o\.?f\.?\b|\bn\.?v\.?\b|stichting|vereniging|\bvve\b|holding|beheer|slagerij|bakkerij|garage|transport|bedrijf|handel|install|aannem|kapsalon|restaurant|caf[eé]|hotel|praktijk|maatschap|\bcv\b|c\.v\.|&\s*zn|zonen|makelaar|assurant|bouw|services?\b|kerk|parochie|school/i;
+
+const KOL = {
+  prov:[/jaar.?provisie/i,/doorlopende.?provisie.?per.?jaar/i,/^prol.?provisie/i,/doorlo+p.?provisie$/i,/doorlopende.?provisie$/i,/provisie/i],
+  premie:[/netto.?jaar.?premie/i,/^jaar.?premie/i,/jaarpremie/i,/^jrpremie$/i,/netto.?premie/i,/pakket_jaarpremie/i,/^premie$/i,/premie/i],
+  branche:[/^branche.?omschr/i,/omschrijving.?productcode/i,/produ[ck]t.?(naam|omschr)/i,/^branche$/i,/productsoort/i,/^product/i,/^dekking/i,/^lob/i,/branche/i],
+  naam:[/klantnaam/i,/verzekeringnemer/i,/achternaam.?polishouder/i,/^achternaam$/i,/^naam$/i,/^relatie$/i,/zoeknaam/i,/naam/i],
+  polis:[/^polis.?n(umme)?r/i,/^polisnr/i,/polisnummer/i,/^dossiernummer/i,/polis/i],
+  status:[/^status/i],
+  pakket:[/pakket.?n/i],
+  freq:[/betalings.?frequentie/i,/betalings.?termijn/i,/^termijn/i,/frequentie/i],
+};
+const UITSLUIT_PROV=/incasso|perc|%|tarief/i;
+function zoekKolom(kop, regels, uitsluiten=[], verbod=null){
+  for(const re of regels){ const i=kop.findIndex((h,j)=>h && re.test(h) && !uitsluiten.includes(j) && !(verbod&&verbod.test(h))); if(i>-1) return i; }
+  return -1;
+}
+function kopRij(rows){
+  let best=0,score=-1;
+  for(let i=0;i<Math.min(15,rows.length);i++){
+    const r=rows[i]||[]; const s=r.filter(c=>typeof c==='string'&&c.trim()&&isNaN(parseNum(c)||NaN)).length;
+    const nonEmpty=r.filter(c=>c!==''&&c!=null).length;
+    const sc = s*2 + (nonEmpty>=4?1:0);
+    if(s>=3 && sc>score){ score=sc; best=i; }
+  }
+  return best;
+}
+async function leesBestanden(files){
+  if(typeof XLSX==='undefined'){ alert('De Excel-lezer (SheetJS) kon niet worden geladen. Controleer de internetverbinding of gebruik CSV.'); return; }
+  for(const f of files){
+    try{
+      const buf=await f.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array',cellDates:true});
+      const entry={bestand:f.name, maatschappij:raadMaatschappij(f.name), sheets:[]};
+      wb.SheetNames.forEach(sn=>{
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});
+        if(!rows.length) return;
+        const hi=kopRij(rows); const kop=(rows[hi]||[]).map(h=>String(h??'').trim());
+        const map={}; map.prov=zoekKolom(kop,KOL.prov,[],UITSLUIT_PROV); map.freq=zoekKolom(kop,KOL.freq); map.premie=zoekKolom(kop,KOL.premie,[map.prov]);
+        map.branche=zoekKolom(kop,KOL.branche); map.naam=zoekKolom(kop,KOL.naam); map.polis=zoekKolom(kop,KOL.polis); map.status=zoekKolom(kop,KOL.status);
+        map.pakket=zoekKolom(kop,KOL.pakket);
+        entry.sheets.push({naam:sn,hi,kop,rows:rows.slice(hi+1),map,actief:true});
+      });
+      standaardActief(entry);
+      IMPORT.push(entry);
+    }catch(e){ alert(`Kon ${f.name} niet lezen: ${e.message}. Is het bestand met een wachtwoord beveiligd?`); }
+  }
+  verwerkImport();
+}
+function raadMaatschappij(n){
+  return n.replace(/\.(xlsx?|csv)$/i,'').replace(/[_#]U00eb/g,'ë').replace(/[-_]/g,' ').split(/\s+/)[0] || n;
+}
+function standaardActief(entry){
+  const nuttig=s=>s.rows.length>0 && (s.map.prov>-1||s.map.premie>-1);
+  entry.sheets.forEach(s=>{ s.actief = nuttig(s) && !/totaal|totalen|algemeen|samenvatting|summary/i.test(s.naam); });
+  // werkboek met een 'klanten'/'portefeuille'-blad dat alles bevat: alleen dat blad meetellen (voorkomt dubbeltelling)
+  const heeftProv=s=>s.map.prov>-1 && s.rows.some(r=>parseNum(r[s.map.prov])>0);
+  const hoofd=entry.sheets.find(s=>s.actief && /^(klant(en)?|portefeuille|alle( polissen)?)\b/i.test(s.naam) && heeftProv(s));
+  // blad met lege provisiekolom terwijl andere bladen wél provisie hebben: niet meetellen (bv. NN 'klanten')
+  if(!hoofd && entry.sheets.some(s=>s.actief&&heeftProv(s))) entry.sheets.forEach(s=>{ if(s.actief && !heeftProv(s) && /^(klant(en)?|portefeuille|alle( polissen)?)\b/i.test(s.naam)) s.actief=false; });
+  if(hoofd && entry.sheets.filter(s=>s.actief).length>1) entry.sheets.forEach(s=>s.actief = s===hoofd);
+}
+function rijIsData(r,m){
+  const vals=r.filter(c=>c!==''&&c!=null);
+  if(vals.length<2) return false;
+  const txt=vals.join(' ');
+  if(/^(totaal|total|count|subtotaal|aantal)\b/i.test(String(vals[0]).trim())) return false;
+  if(m.polis>-1 && (r[m.polis]===''||r[m.polis]==null) && m.naam>-1 && (r[m.naam]===''||r[m.naam]==null)) return false;
+  if(/^count:/i.test(txt)) return false;
+  return true;
+}
+function verwerkSheet(entry,s){
+  const m=s.map;
+  const provLeeg = m.prov>-1 && !s.rows.some(r=>parseNum(r[m.prov])>0);
+  const jaarKop = i => i>-1 && /jaar|jr/i.test(s.kop[i]||'');
+  const res={branche:Object.fromEntries(BRANCHES.map(b=>[b.id,0])),premie:0,prov:0,geschat:0,polissen:new Set(),rel:new Map(),regels:0};
+  s.rows.forEach(r=>{
+    if(!rijIsData(r,m)) return;
+    if(m.status>-1 && /^(r|royement|vervallen|beëindigd|geroyeerd|inactief)$/i.test(String(r[m.status]).trim())) return;
+    const fq = m.freq>-1? freqFactor(r[m.freq]) : 1;
+    const premie = m.premie>-1? parseNum(r[m.premie])*(jaarKop(m.premie)?1:fq) : 0;
+    let prov = m.prov>-1? parseNum(r[m.prov])*(jaarKop(m.prov)?1:fq) : NaN;
+    let geschat=false;
+    if(m.prov===-1 || provLeeg){ prov=premie*S.imp.provPct; geschat=true; }
+    if(!isFinite(prov)) prov=0;
+    const br = brancheVan(m.branche>-1? r[m.branche] : '', s.naam, entry.bestand);
+    res.branche[br]+=prov; res.prov+=prov; res.premie+=premie; if(geschat) res.geschat+=prov; res.regels++;
+    const pol = m.pakket>-1 && r[m.pakket]? String(r[m.pakket]) : m.polis>-1? String(r[m.polis]) : 'r'+res.regels;
+    res.polissen.add(pol);
+    const nm = m.naam>-1? String(r[m.naam]).trim() : '';
+    if(nm){ const key=nm.toLowerCase().replace(/\s+/g,' '); if(!res.rel.has(key)) res.rel.set(key, S.imp.zakRegel==='naam' && ZAK_RE.test(nm)); }
+  });
+  s.res=res; return res;
+}
+/** Termijnfactor naar jaarbedrag; alleen tekstuele aanduidingen (numerieke codes verschillen per maatschappij). */
+function freqFactor(v){
+  const t=String(v??'').toLowerCase();
+  if(/maand|^m$/.test(t)) return 12; if(/kwart|^k$|^q$/.test(t)) return 4; if(/half|^h$/.test(t)) return 2; return 1;
+}
+function importMaatschappijen(){
+  const m=new Map();
+  IMPORT.forEach(e=>e.sheets.forEach(s=>{ if(s.actief&&s.res){ m.set(e.maatschappij,(m.get(e.maatschappij)||0)+s.res.prov); } }));
+  return [...m].map(([naam,prov])=>({naam,prov})).sort((a,b)=>b.prov-a.prov);
+}
+function importTotalen(){
+  const T={branche:Object.fromEntries(BRANCHES.map(b=>[b.id,0])),prov:0,premie:0,geschat:0,pol:{part:0,zak:0},rel:new Map()};
+  IMPORT.forEach(e=>e.sheets.forEach(s=>{
+    if(!s.actief||!s.res) return; const r=s.res;
+    BRANCHES.forEach(b=>T.branche[b.id]+=r.branche[b.id]); T.prov+=r.prov; T.premie+=r.premie; T.geschat+=r.geschat;
+    r.rel.forEach((zak,k)=>{ if(!T.rel.has(k)) T.rel.set(k,zak); });
+    // polissen toerekenen o.b.v. aandeel zakelijke relaties binnen het blad
+    const nz=[...r.rel.values()].filter(Boolean).length, nt=r.rel.size||1;
+    T.pol.zak+=Math.round(r.polissen.size*nz/nt); T.pol.part+=r.polissen.size-Math.round(r.polissen.size*nz/nt);
+  }));
+  T.relZak=[...T.rel.values()].filter(Boolean).length; T.relPart=T.rel.size-T.relZak;
+  return T;
+}
+function verwerkImport(){
+  const box=document.getElementById('impLijst'); box.innerHTML='';
+  IMPORT.forEach((e,ei)=>{
+    const k=document.createElement('div'); k.className='kaart';
+    k.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(e.bestand)}</h2>
+      <div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Maatschappij</label><input style="width:180px" value="${esc(e.maatschappij)}" data-mij="${ei}"><button class="btn sec" data-del="${ei}">Verwijder</button></div></div>`;
+    k.querySelector('[data-mij]').oninput=ev=>{ e.maatschappij=ev.target.value; verwerkImport(); };
+    k.querySelector('[data-del]').onclick=()=>{ IMPORT.splice(ei,1); verwerkImport(); };
+    e.sheets.forEach((s,si)=>{
+      const r=verwerkSheet(e,s);
+      const d=document.createElement('details'); d.open = s.actief && e.sheets.filter(x=>x.actief).length<=2;
+      const sel=(key)=>`<select data-map="${key}"><option value="-1">— geen —</option>${s.kop.map((h,i)=>`<option value="${i}" ${s.map[key]===i?'selected':''}>${esc(h||'(kolom '+(i+1)+')')}</option>`).join('')}</select>`;
+      d.innerHTML=`<summary><input type="checkbox" ${s.actief?'checked':''} style="width:auto;margin-right:6px" data-act> Blad “${esc(s.naam)}” — ${fmtN0.format(r.regels)} regels, provisie ${eur(r.prov)} ${r.geschat?`<span class="pill warn">geschat ${eur(r.geschat)}</span>`:''} ${s.map.prov>-1?'<span class="pill ok">provisiekolom</span>':''}</summary>
+      <div class="grid g4" style="margin-top:10px">
+        <div><label>Provisie p.j.</label>${sel('prov')}</div><div><label>Jaarpremie</label>${sel('premie')}</div>
+        <div><label>Branche / product</label>${sel('branche')}</div><div><label>Naam relatie</label>${sel('naam')}</div>
+        <div><label>Polisnummer</label>${sel('polis')}</div><div><label>Pakketnummer</label>${sel('pakket')}</div><div><label>Status</label>${sel('status')}</div><div><label>Betalingstermijn</label>${sel('freq')}</div>
+      </div>
+      <div class="tabelwrap" style="margin-top:10px"><table><thead><tr><th>Branche</th><th class="r">Provisie</th></tr></thead><tbody>
+      ${BRANCHES.filter(b=>r.branche[b.id]).map(b=>`<tr><td>${b.naam}</td><td class="r">${eur(r.branche[b.id])}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Geen provisie gevonden</td></tr>'}
+      <tr class="tot"><td>Relaties ${fmtN0.format(r.rel.size)} · polissen ${fmtN0.format(r.polissen.size)} · premie ${eur(r.premie)}</td><td class="r">${eur(r.prov)}</td></tr></tbody></table></div>`;
+      d.querySelector('[data-act]').onclick=ev=>{ ev.stopPropagation(); };
+      d.querySelector('[data-act]').onchange=ev=>{ s.actief=ev.target.checked; verwerkImport(); };
+      d.querySelectorAll('[data-map]').forEach(x=>x.onchange=()=>{ s.map[x.dataset.map]=+x.value; verwerkImport(); });
+      k.appendChild(d);
+    });
+    box.appendChild(k);
+  });
+  const T=importTotalen(); const tk=document.getElementById('impTotaal'); tk.hidden=!IMPORT.length;
+  const mij=importMaatschappijen();
+  document.getElementById('tblImpTot').innerHTML='<thead><tr><th>Branche</th><th class="r">Provisie p.j.</th></tr></thead><tbody>'+
+    BRANCHES.map(b=>`<tr><td>${b.naam}</td><td class="r">${eur(T.branche[b.id])}</td></tr>`).join('')+
+    `<tr class="tot"><td>Totaal (premie ${eur(T.premie)}${T.geschat?`, waarvan geschat ${eur(T.geschat)}`:''})</td><td class="r">${eur(T.prov)}</td></tr>
+     <tr><td>Relaties particulier / zakelijk</td><td class="r">${fmtN0.format(T.relPart)} / ${fmtN0.format(T.relZak)}</td></tr>
+     <tr><td>Polissen particulier / zakelijk</td><td class="r">${fmtN0.format(T.pol.part)} / ${fmtN0.format(T.pol.zak)}</td></tr>
+     <tr><td colspan=2 class="muted">Relaties zijn ontdubbeld op naam over alle overzichten; verschillende schrijfwijzen tellen als aparte relaties.</td></tr>
+     <tr><th>Maatschappij</th><th class="r">Aandeel</th></tr>`+
+    mij.map(m=>`<tr><td>${esc(m.naam)}</td><td class="r">${eur(m.prov)} · ${pct(T.prov?m.prov/T.prov:0)}</td></tr>`).join('')+'</tbody>';
+  herbereken();
+}
+function neemImportOver(){
+  const T=importTotalen();
+  BRANCHES.forEach(b=>S.prov[b.id]=Math.round(T.branche[b.id]));
+  S.rel={part:{rel:T.relPart,pol:T.pol.part},zak:{rel:T.relZak,pol:T.pol.zak}};
+  bouwInvoer(); herbereken(); toonTab('kantoor');
+}
+function wisImport(){ IMPORT=[]; verwerkImport(); }
+
+/* ================= Scenario opslaan / laden (bestand, geen browseropslag) ================= */
+function exportScenario(){
+  const blob=new Blob([JSON.stringify({versie:1,state:S},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`waardering-${(S.kantoor.naam||'kantoor').replace(/[^\w-]+/g,'_')}-${S.kantoor.peildatum}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importScenario(inp){
+  const f=inp.files[0]; if(!f) return;
+  f.text().then(t=>{ const j=JSON.parse(t); const d=standaardState();
+    const st=j.state||{}; S=Object.assign(standaardState(),st);
+    ['kantoor','bv','db','dcf','weging','corr','imp','koop','prov','rel','onv','par'].forEach(k=>S[k]=Object.assign(d[k],st[k]||{}));
+    S.corr.w=Object.assign(standaardState().corr.w,st.corr?.w||{});
+    bouwInvoer(); herbereken(); }).catch(e=>alert('Ongeldig scenariobestand: '+e.message));
+  inp.value='';
+}
+
+/* ================= Rapport (via window.open i.v.m. iframe-embeds) ================= */
+function printRapport(){
+  herbereken();
+  const k=S.kantoor, d=k.peildatum? new Date(k.peildatum).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'';
+  const rij=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td class="r">${b}</td></tr>`;
+  const html=`<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Waarderingsrapport ${esc(k.naam)}</title><style>
+  body{font:12px/1.5 "Segoe UI",Arial,sans-serif;color:#1c2430;margin:28px}
+  h1{color:#0b2f5b;font-size:22px;margin:0}h2{color:#0b2f5b;font-size:15px;border-bottom:2px solid #e3701b;padding-bottom:3px;margin:22px 0 8px}
+  table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid #dde3ea;text-align:left}th{font-size:10px;text-transform:uppercase;color:#5b6676}
+  .r{text-align:right}.tot td{font-weight:700;border-top:1.5px solid #5b6676}.box{background:#fdf0e6;border-left:4px solid #e3701b;padding:8px 10px;margin:10px 0}
+  .kop{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #0b2f5b;padding-bottom:8px}
+  .eind{font-size:26px;color:#0b2f5b;font-weight:700}@page{margin:16mm}</style></head><body>
+  <div class="kop"><div><h1>Waarderingsrapport assurantieportefeuille</h1><div>${esc(k.naam)}${k.plaats?', '+esc(k.plaats):''}</div></div><div class="r">Peildatum ${d}<br>${esc(k.doel)} · rol: ${esc(k.rol)}${k.opdrachtgever?'<br>Opdrachtgever: '+esc(k.opdrachtgever):''}</div></div>
+  <h2>Conclusie</h2><table>${rij('Indicatieve eindwaarde','<span class="eind">'+eur(R.eind)+'</span>')}${rij('Bandbreedte',eur(R.bandLaag)+' – '+eur(R.bandHoog))}${rij('Effectieve factor op doorlopende provisie',fmtN2.format(R.factorEff))}</table>
+  <h2>Portefeuille</h2><table><tr><th>Branche</th><th class="r">Provisie p.j.</th><th class="r">Factor</th><th class="r">Verval</th><th class="r">Factorwaarde</th><th class="r">Rendementswaarde</th></tr>
+  ${BRANCHES.map(b=>`<tr><td>${b.naam}</td><td class="r">${eur(S.prov[b.id])}</td><td class="r">${fmtN2.format(S.par[b.id].factor)}</td><td class="r">${pct(S.par[b.id].verval)}</td><td class="r">${eur(R.fw[b.id])}</td><td class="r">${eur(R.dw[b.id])}</td></tr>`).join('')}
+  <tr class="tot"><td>Totaal</td><td class="r">${eur(R.provTot)}</td><td></td><td class="r">${pct(R.gemVerval)}</td><td class="r">${eur(R.factorWaarde)}</td><td class="r">${eur(R.dcfWaarde)}</td></tr></table>
+  <table style="margin-top:8px">${rij('Relaties particulier / zakelijk',fmtN0.format(S.rel.part.rel)+' / '+fmtN0.format(S.rel.zak.rel))}${rij('Polissen particulier / zakelijk',fmtN0.format(S.rel.part.pol)+' / '+fmtN0.format(S.rel.zak.pol))}${rij('Polissen per relatie',fmtN2.format(R.polPerRel))}${rij('Provisie per relatie',eur(R.provPerRel))}</table>
+  <h2>Opbouw waarde</h2><table>
+  ${rij('Factormethode (weging '+pct(S.weging.factor,0)+')',eur(R.factorWaarde))}${rij('Rendementswaarde, '+S.dcf.jaren+' jaar, disconto '+pct(S.dcf.rente)+', kosten '+pct(S.dcf.kosten,0)+' (weging '+pct(S.weging.dcf,0)+')',eur(R.dcfWaarde))}
+  ${rij('Gewogen waarde doorlopende provisie',eur(R.basisProv),'tot')}${rij('Waarde directe beloning',eur(R.dbWaarde))}${rij('Af: verwachte storno onverdiende provisie','−'+eur(R.storno))}
+  ${rij('Basiswaarde',eur(R.basis),'tot')}${rij('Correctie waardefactoren',(R.corr>=0?'+':'')+pct(R.corr))}${S.kantoor.vorm==='aandelen'?rij('Aandelenwaarde: liquide middelen/vorderingen minus schulden',eur(R.bvSaldo)):''}${rij('Eindwaarde',eur(R.eind),'tot')}</table>
+  <h2>Waardefactoren</h2><table>${FACTOREN.filter(f=>S.corr.w[f.id]).map(f=>rij(f.t,(S.corr.w[f.id]>0?'+':'')+pct(S.corr.w[f.id]*S.corr.stap))).join('')||'<tr><td>Geen correcties toegepast</td></tr>'}</table>
+  <h2>Koopprijs en betaling — ${({ineens:'ineens',termijnen:'in termijnen',winstrecht:'via winstrecht / earn-out'})[S.koop.vorm]}</h2>
+  <table><tr><th>Jaar</th><th>Omschrijving</th><th class="r">Totaal</th><th class="r">Contante waarde</th></tr>${R.schema.rows.map(r=>`<tr><td>${r.jaar}</td><td>${esc(r.omschr)}</td><td class="r">${eur(r.totaal)}</td><td class="r">${eur(r.cw)}</td></tr>`).join('')}
+  <tr class="tot"><td></td><td>Totaal</td><td class="r">${eur(R.schema.tot)}</td><td class="r">${eur(R.schema.cw)}</td></tr></table>
+  <h2>Checklist juridisch en fiscaal</h2>${CHECKS.map(([kop,items],gi)=>`<b>${kop}</b><ul>${items.map((t,i)=>`<li>${S.checks[gi+'-'+i]?'☑':'☐'} ${t}</li>`).join('')}</ul>`).join('')}
+  ${S.notities?`<h2>Notities</h2><p>${esc(S.notities).replace(/\n/g,'<br>')}</p>`:''}
+  <div class="box"><b>Disclaimer.</b> Deze waardering is indicatief en gebaseerd op door de opdrachtgever aangeleverde gegevens en aannames (factoren, verval, kosten, disconteringsvoet) die per dossier onderbouwd moeten worden. Het is geen taxatierapport, juridisch of fiscaal advies. Zorgplicht, concurrentie-/relatiebedingen en fiscale structuur dienen door een deskundige te worden beoordeeld.</div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+  const w=window.open('','_blank'); if(!w){ alert('Pop-up geblokkeerd. Sta pop-ups toe om het rapport te openen.'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ================= Start ================= */
+function init(){
+  bouwTabs(); bouwInvoer(); herbereken();
+  const drop=document.getElementById('drop'), fi=document.getElementById('fileIn');
+  drop.onclick=()=>fi.click(); fi.onchange=()=>{ leesBestanden([...fi.files]); fi.value=''; };
+  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',ev=>leesBestanden([...ev.dataTransfer.files]));
+}
+init();
+</script>
+</body>
+</html>

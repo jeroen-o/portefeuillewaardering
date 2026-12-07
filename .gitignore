@@ -1,0 +1,7 @@
+# Nooit portefeuille-overzichten of scenario's met klantgegevens committen
+*.xls
+*.xlsx
+*.csv
+*.zip
+waardering-*.json
+*.png
