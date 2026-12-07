@@ -17,6 +17,8 @@ Webtool voor de waardering van assurantiekantoren en -portefeuilles. Eén HTML-b
 9. **Juridisch** – checklist overdracht (zorgplicht, concurrentie-/relatiebeding, art. 4:103 lid 4 Wft, HR 6-12-2019, HR Kolkman/Cornelisse, art. 6:159 en 7:662 BW, AVG).
 10. **Documenten** – conceptbrief aan klanten en uitgangspunten (term sheet) koopovereenkomst, printbaar.
 
+**Demo:** de knop *Demo laden* vult de tool met een volledig fictieve, willekeurig gegenereerde portefeuille (geen echte klanten, kantoren of verzekeraars).
+
 Rapport, brief en term sheet openen via `window.open()` (werkt ook in een iframe/Google Sites). Excel-export met alle tabellen. Scenario's worden als JSON-bestand opgeslagen/geladen; er wordt geen browseropslag gebruikt. SheetJS is ingebouwd: de tool werkt volledig offline.
 
 ## Privacy

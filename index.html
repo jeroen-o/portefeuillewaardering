@@ -91,6 +91,7 @@ details summary{cursor:pointer;font-weight:600}
 <header><div class="wrap">
   <div><h1>Portefeuillewaardering</h1><p>Waardering van assurantiekantoren — doorlopende provisie, directe beloning en rentabiliteit</p></div>
   <div class="knoppen">
+    <button class="btn kop" onclick="laadDemo()" title="Vult de tool met een volledig fictieve portefeuille">Demo laden</button>
     <button class="btn kop" onclick="exportScenario()">Scenario opslaan</button>
     <label class="btn kop">Scenario laden<input type="file" accept=".json" hidden onchange="importScenario(this)"></label>
     <button class="btn kop" onclick="exportExcel()">Excel-export</button>
@@ -102,6 +103,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <!-- KANTOOR -->
 <section class="tab" id="t-kantoor">
+  <div class="let" id="demoBanner" style="display:none"><b>Demoportefeuille.</b> Alle gegevens zijn fictief en willekeurig gegenereerd (geen echte klanten, kantoren of verzekeraars). Klik op <i>Scenario laden</i> of herlaad de pagina om met eigen gegevens te werken.</div>
   <div class="kaart">
     <h2>Kantoorgegevens</h2>
     <p class="sub">Basisgegevens van de over te dragen onderneming. Peildatum is de datum waarop de waardering betrekking heeft.</p>
@@ -796,7 +798,7 @@ function koperAnalyse(R){
     const ink = provJaar(t,false)*(1-k) + R.dbOmzet*(1-k)*Math.pow(1-R.gemVerval,t);
     const b=betaal(t); const f=t<=nL? annu:0; const cf=ink-b; cum+=cf; cfs.push(cf);
     if(terug==null && cum>=0){ const vorig=cum-cf; terug=t-1+(cf? -vorig/cf:0); }
-    rows.push({jaar:t,inkomsten:ink,betaling:b,fin:f,cf,cum,dscr:f? (ink-b)/f : null});
+    rows.push({jaar:t,inkomsten:ink,betaling:b,fin:f,cf,cum,dscr:(f+b)>0? ink/(f+b) : null});
   }
   const dscrs=rows.filter(r=>r.dscr!=null).map(r=>r.dscr);
   return {rows,terug,irr:irr(cfs),lening,annu,minDscr:dscrs.length?Math.min(...dscrs):null};
@@ -907,7 +909,7 @@ function herbereken(){
     ['Terugverdientijd',K.terug==null?'> '+(K.rows.length-1)+' jaar':fmtN1.format(K.terug)+' jaar'],
     ['Rendement koper (IRR)',K.irr==null?'–':pct(K.irr),1],
     ['Lening / annuïteit p.j.',K.lening? eur(K.lening)+' / '+eur(K.annu):'geen'],
-    ['Laagste dekkingsgraad (DSCR)',K.minDscr==null?'–':fmtN2.format(K.minDscr)],
+    ['Laagste DSCR (incl. betalingen verkoper)',K.minDscr==null?'–':fmtN2.format(K.minDscr)],
   ]);
   $('tblKoper').innerHTML='<thead><tr><th>Jaar</th><th class="r">Netto inkomsten</th><th class="r">Betaling verkoper</th><th class="r">Kasstroom</th><th class="r">Cumulatief</th><th class="r">Annuïteit lening</th><th class="r">DSCR</th></tr></thead><tbody>'+
     K.rows.map(r=>`<tr><td>${r.jaar}</td><td class="r">${eur(r.inkomsten)}</td><td class="r">${eur(r.betaling)}</td><td class="r ${r.cf<0?'neg':''}">${eur(r.cf)}</td><td class="r ${r.cum<0?'neg':'pos'}">${eur(r.cum)}</td><td class="r">${r.fin?eur(r.fin):''}</td><td class="r">${r.dscr!=null?fmtN2.format(r.dscr):''}</td></tr>`).join('')+'</tbody>';
@@ -1319,7 +1321,7 @@ function exportScenario(){
 function mergeDiep(d,s){ if(s==null||typeof s!=='object'||Array.isArray(s)) return s===undefined?d:s; const o=(d&&typeof d==='object'&&!Array.isArray(d))?{...d}:{}; for(const k in s) o[k]=mergeDiep(o[k],s[k]); return o; }
 function importScenario(inp){
   const f=inp.files[0]; if(!f) return;
-  f.text().then(t=>{ const j=JSON.parse(t); S=mergeDiep(standaardState(), j.state||{}); bouwInvoer(); herbereken(); }).catch(e=>alert('Ongeldig scenariobestand: '+e.message));
+  f.text().then(t=>{ const j=JSON.parse(t); S=mergeDiep(standaardState(), j.state||{}); IMPORT=[]; verwerkImport(); document.getElementById('demoBanner').style.display='none'; bouwInvoer(); herbereken(); }).catch(e=>alert('Ongeldig scenariobestand: '+e.message));
   inp.value='';
 }
 
@@ -1378,6 +1380,75 @@ function printRapport(){
   <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
   const w=window.open('','_blank'); if(!w){ alert('Pop-up geblokkeerd. Sta pop-ups toe om het rapport te openen.'); return; }
   w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ================= Demoportefeuille (fictief, deterministisch gegenereerd) ================= */
+function prng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function laadDemo(){
+  const rnd=prng(20130101), kies=a=>a[Math.floor(rnd()*a.length)], tussen=(a,b)=>a+rnd()*(b-a);
+  const peil=new Date(); const jaar=peil.getFullYear();
+  // fictieve verzekeraars en producten: [product, branche-omschrijving, premie min/max, provisie%]
+  const MIJ=['Verzekeraar Noord','Polis Unie','Schadegroep West','Assurantie Centraal','Rechtshulp Plus','Zorgfonds Midden'];
+  const PROD={
+    auto:['Personenauto WA/Casco',300,1100,.15], inboedel:['Inboedelverzekering',90,350,.25], opstal:['Woonhuis/opstal',150,700,.25],
+    avp:['Aansprakelijkheid particulier',35,90,.25], rb:['Rechtsbijstand',150,320,.20], reis:['Doorlopende reisverzekering',40,160,.20],
+    ong:['Ongevallenverzekering',30,180,.20], zorg:['Aanvullende zorgverzekering',300,900,.04], aov:['AOV (doorlopend)',1500,6000,.10],
+    leven:['Kapitaalverzekering (oud)',300,1500,.03], avb:['Bedrijfsaansprakelijkheid',400,2500,.20], bedrijf:['Brand bedrijfsgebouw',600,4000,.20], wagen:['Bestelauto WA',600,1800,.15]
+  };
+  const REGIO=[['38',.45],['37',.25],['39',.12],['35',.08],['12',.05],['80',.05]];
+  const pc=()=>{ let r=rnd(),c=0; for(const [p,w] of REGIO){ c+=w; if(r<=c) return p+String(Math.floor(tussen(10,99))).padStart(2,'0')+' '+String.fromCharCode(65+Math.floor(rnd()*26))+String.fromCharCode(65+Math.floor(rnd()*26)); } return '3811 AA'; };
+  const kop=['Polisnummer','Naam','Postcode','Huisnummer','Geboortedatum','Product','Jaarpremie','Jaarprovisie','Status'];
+  const per=Object.fromEntries(MIJ.map(m=>[m,[]]));
+  const mijVoor=k=> k==='rb'? 'Rechtshulp Plus' : k==='zorg'? 'Zorgfonds Midden' : k==='leven'||k==='aov'? kies(['Polis Unie','Assurantie Centraal']) : (rnd()<.55?'Verzekeraar Noord':kies(['Polis Unie','Schadegroep West','Assurantie Centraal']));
+  let polnr=100000;
+  for(let i=1;i<=260;i++){
+    const zak = rnd()<.12;
+    const naam = zak? `Bedrijf ${String(i).padStart(3,'0')} B.V.` : `Relatie ${String(i).padStart(4,'0')}`;
+    const p=pc(), hn=String(Math.floor(tussen(1,180)));
+    const leeftijd = zak? null : Math.min(92,Math.max(19, 52+ (rnd()+rnd()+rnd()-1.5)*30));
+    const geb = leeftijd==null? '' : `${String(Math.floor(tussen(1,28))).padStart(2,'0')}-${String(Math.floor(tussen(1,12.99))).padStart(2,'0')}-${jaar-Math.round(leeftijd)}`;
+    const pakket = zak? ['avb','bedrijf','wagen','rb','auto'].filter(()=>rnd()<.6) : ['auto','inboedel','opstal','avp','rb','reis','ong','zorg','aov','leven'].filter(k=>rnd()<({auto:.6,inboedel:.75,opstal:.45,avp:.7,rb:.3,reis:.25,ong:.1,zorg:.15,aov:.05,leven:.12})[k]);
+    if(!pakket.length) pakket.push(zak?'avb':'inboedel');
+    pakket.forEach(k=>{
+      const [prod,,lo,hi,pp]=[PROD[k][0],0,PROD[k][1],PROD[k][2],PROD[k][3]];
+      const premie=Math.round(tussen(lo,hi)*(zak?1.3:1)*100)/100;
+      per[mijVoor(k)].push([String(polnr++),naam,p,hn,geb,prod,premie,Math.round(premie*pp*100)/100,'Lopend']);
+    });
+  }
+  // twee grote zakelijke klanten voor concentratie
+  per['Verzekeraar Noord'].push([String(polnr++),'Bedrijf 900 B.V.','3812 KL','5','','Brand bedrijfsgebouw',14500,2900,'Lopend']);
+  per['Schadegroep West'].push([String(polnr++),'Bedrijf 901 B.V.','3721 PB','12','','Wagenpark',11800,1770,'Lopend']);
+  S=standaardState(); IMPORT=[];
+  MIJ.forEach(m=>{
+    const rows=per[m]; if(!rows.length) return;
+    const map={}; Object.keys(KOL).forEach(key=>map[key]=zoekKolom(kop,KOL[key],[],UITSLUIT[key]||null));
+    IMPORT.push({bestand:`DEMO – ${m}.xlsx`,maatschappij:m,sheets:[{naam:'Portefeuille',hi:0,kop,rows,map,actief:true}]});
+  });
+  verwerkImport();
+  const T=importTotalen();
+  BRANCHES.forEach(b=>S.prov[b.id]=Math.round(T.branche[b.id]));
+  S.rel={part:{rel:T.relPart,pol:T.pol.part},zak:{rel:T.relZak,pol:T.pol.zak}};
+  S.analyse=maakAnalyse(T);
+  Object.assign(S.kantoor,{naam:'Demokantoor Voorbeeld B.V.',plaats:'Voorbeeldstad',opdrachtgever:'Demo',vorm:'activa',pcKoper:'38, 37'});
+  S.kantoor.volmacht=Math.round((S.prov.motor+S.prov.brand+S.prov.aansp)*.3);
+  // historie: 5 jaar, licht krimpend, met royementen
+  S.hist.laatste=jaar-1;
+  BRANCHES.forEach(b=>{ const g={motor:-.03,brand:.01,aansp:0,zorg:-.08,aov:-.05,overig:-.01,leven:-.12}[b.id];
+    S.hist.prov[b.id]=Array.from({length:HIST_N},(_,i)=>Math.round(S.prov[b.id]/Math.pow(1+g,HIST_N-1-i)));
+    S.hist.roy[b.id]=Math.round(S.hist.prov[b.id][HIST_N-2]*S.par[b.id].verval*tussen(.85,1.15)); });
+  Object.assign(S.onv,{leven:{bedrag:4200,storno:.15},hyp:{bedrag:9800,storno:.10},pensioen:{bedrag:0,storno:.15}});
+  Object.assign(S.db,{abonnees:85,fee:180,overig:2400,vervolg:6000,factor:2.0});
+  Object.assign(S.rent,{omzetOverig:8500,personeel:18000,huisvesting:6000,overig:9000,loonHuidig:40000,loonMarkt:55000,eenmalig:3500,afschr:2500});
+  S.weging={factor:.4,dcf:.4,rent:.2};
+  S.marktbron='DEMO – fictieve parameters, niet gebaseerd op marktonderzoek';
+  BRANCHES.forEach(b=>S.par[b.id].bron='demo');
+  Object.assign(S.koop,{vorm:'winstrecht',aanbetaling:.5,jaren:3,staffel:'100; 80; 60',winstPct:1,plafond:1.1,bodem:.8,wrBasis:'behouden'});
+  Object.assign(S.doc,{koper:'Voorbeeld Assurantiën B.V.',koperAdres:'Demostraat 1, Voorbeeldstad',afm:'00000000 (fictief)',datum:`${jaar+1}-01-01`,contact:'A. Voorbeeld',tel:'000-0000000 / info@voorbeeld.invalid',bedingGebied:'een straal van 25 km',bedingJaren:3});
+  S.notities='Dit is een demoportefeuille met volledig fictieve gegevens.';
+  _histJaar=null; _pcKoper=null;
+  bouwInvoer(); herbereken(); stelFactorenVoor();
+  document.getElementById('demoBanner').style.display='';
+  toonTab('kantoor');
 }
 
 /* ================= Start ================= */
