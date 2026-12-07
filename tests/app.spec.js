@@ -84,6 +84,10 @@ test('Excel-export en rapport werken', async ({ page }) => {
   const [pop] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Rapport afdrukken' }).click()]);
   await pop.waitForLoadState();
   await expect(pop.locator('body')).toContainText('€');
+  const koppen = await pop.$$eval('h2', h => h.map(x => x.textContent));
+  for (const k of ['Conclusie', 'Uitgangspunten', 'Historie en verval', 'Klantanalyse', 'Opbouw waarde', 'Hypotheek-vervolgadvies', 'Gevoeligheid', 'Waardefactoren', 'Koopprijs en betaling', 'Fiscaal', 'Vergelijking varianten', 'Checklist'])
+    expect(koppen.some(x => x.startsWith(k)), k).toBeTruthy();
+  expect(await pop.$$eval('svg', s => s.length)).toBeGreaterThanOrEqual(4);
   expect(fouten).toEqual([]);
 });
 
