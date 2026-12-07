@@ -22,7 +22,7 @@ test('laadt zonder fouten, zonder netwerk en zonder browseropslag', async ({ pag
     }
   });
   const fouten = await bewaak(page);
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   await page.getByRole('button', { name: 'Demo laden' }).click();
   for (const id of TABS) await tab(page, id);
   expect(await page.evaluate(() => window.__opslag)).toBe(0);
@@ -31,7 +31,7 @@ test('laadt zonder fouten, zonder netwerk en zonder browseropslag', async ({ pag
 
 test('demo levert een plausibele waardering op', async ({ page }) => {
   const fouten = await bewaak(page);
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   await page.getByRole('button', { name: 'Demo laden' }).click();
   const eind = await page.evaluate(() => R.eind);
   expect(eind).toBeGreaterThan(50000);
@@ -43,7 +43,7 @@ test('demo levert een plausibele waardering op', async ({ page }) => {
 });
 
 test('euro-invoer gebruikt Nederlandse notatie met duizendtallen', async ({ page }) => {
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   const veld = page.locator('input[data-k="kantoor.volmacht"]');
   await veld.fill('25000');
   await veld.blur();
@@ -56,7 +56,7 @@ test('euro-invoer gebruikt Nederlandse notatie met duizendtallen', async ({ page
 
 test('importeert een (fictief) maatschappij-overzicht', async ({ page }) => {
   const fouten = await bewaak(page);
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   // Bouw een fictief overzicht in de browser met de ingebouwde SheetJS.
   const bytes = await page.evaluate(() => {
     const rijen = [['Overzicht portefeuille'], [], ['Relatienaam', 'Postcode', 'Huisnummer', 'Polisnummer', 'Product', 'Premie', 'Termijn', 'Provisie']];
@@ -77,7 +77,7 @@ test('importeert een (fictief) maatschappij-overzicht', async ({ page }) => {
 
 test('Excel-export en rapport werken', async ({ page }) => {
   const fouten = await bewaak(page);
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   await page.getByRole('button', { name: 'Demo laden' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Excel-export' }).click()]);
   expect(dl.suggestedFilename()).toMatch(/\.xlsx$/);
@@ -89,7 +89,7 @@ test('Excel-export en rapport werken', async ({ page }) => {
 
 test('werkt op telefoonbreedte zonder horizontaal scrollen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/index.html');
+  await page.goto('/tool.html');
   await page.getByRole('button', { name: 'Demo laden' }).click();
   for (const id of ['kantoor', 'waarde', 'koop']) {
     await tab(page, id);
@@ -102,7 +102,7 @@ test('werkt ingebed in een sandboxed iframe (Google Sites)', async ({ page }) =>
   await page.goto('/tests/embed.html');
   const app = page.frameLocator('#app');
   await app.getByRole('button', { name: 'Demo laden' }).click();
-  const frame = page.frame({ url: /index\.html/ });
+  const frame = page.frame({ url: /tool\.html/ });
   expect(await frame.evaluate(() => R.eind)).toBeGreaterThan(0);
   // Afdrukken gaat via window.open(): moet een popup openen, ook vanuit de iframe.
   const [pop] = await Promise.all([page.context().waitForEvent('page'), app.getByRole('button', { name: 'Rapport afdrukken' }).click()]);
@@ -116,7 +116,7 @@ test('werkt ingebed in een sandboxed iframe (Google Sites)', async ({ page }) =>
 
 test('download valt in een iframe zonder allow-downloads terug op een nieuw venster', async ({ page }) => {
   await page.route('**/tests/embed-zonder-downloads.html', r => r.fulfill({ contentType: 'text/html',
-    body: '<!doctype html><meta charset="utf-8"><iframe id="app" src="/index.html" style="width:100%;height:900px;border:0" sandbox="allow-scripts allow-popups allow-forms allow-same-origin allow-popups-to-escape-sandbox"></iframe>' }));
+    body: '<!doctype html><meta charset="utf-8"><iframe id="app" src="/tool.html" style="width:100%;height:900px;border:0" sandbox="allow-scripts allow-popups allow-forms allow-same-origin allow-popups-to-escape-sandbox"></iframe>' }));
   await page.goto('/tests/embed-zonder-downloads.html');
   const app = page.frameLocator('#app');
   await app.getByRole('button', { name: 'Demo laden' }).click();
@@ -126,7 +126,7 @@ test('download valt in een iframe zonder allow-downloads terug op een nieuw vens
 
 test('homepage en handleiding laden en linken naar de tool', async ({ page }) => {
   const fouten = await bewaak(page);
-  for (const pagina of ['/home.html', '/handleiding.html']) {
+  for (const pagina of ['/', '/handleiding.html']) {
     await page.goto(pagina);
     await expect(page.locator('h1')).toBeVisible();
     for (const href of await page.$$eval('a[href$=".html"]', a => a.map(x => x.getAttribute('href')))) {
@@ -134,7 +134,7 @@ test('homepage en handleiding laden en linken naar de tool', async ({ page }) =>
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const pagina of ['/home.html', '/handleiding.html']) {
+  for (const pagina of ['/', '/handleiding.html']) {
     await page.goto(pagina);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }

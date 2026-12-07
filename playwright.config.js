@@ -6,5 +6,5 @@ module.exports = defineConfig({
   timeout: 60000,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: 'http://127.0.0.1:4173', trace: 'off', acceptDownloads: true },
-  webServer: { command: 'node tests/server.js', url: 'http://127.0.0.1:4173/index.html', reuseExistingServer: !process.env.CI },
+  webServer: { command: 'node tests/server.js', url: 'http://127.0.0.1:4173/tool.html', reuseExistingServer: !process.env.CI },
 });

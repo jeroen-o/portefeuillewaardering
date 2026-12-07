@@ -1,8 +1,8 @@
 # Portefeuillewaardering
 
-Webtool voor de waardering van assurantiekantoren en -portefeuilles. Eén HTML-bestand, geen build-stap, geen server.
+Webtool voor de waardering van assurantiekantoren en -portefeuilles. De tool is één HTML-bestand (`tool.html`), geen build-stap, geen server.
 
-**Live:** https://jeroen-o.github.io/portefeuillewaardering/ · [Over de tool](https://jeroen-o.github.io/portefeuillewaardering/home.html) · [Handleiding](https://jeroen-o.github.io/portefeuillewaardering/handleiding.html)
+**Live:** https://jeroen-o.github.io/portefeuillewaardering/ (homepage) · [Tool](https://jeroen-o.github.io/portefeuillewaardering/tool.html) · [Handleiding](https://jeroen-o.github.io/portefeuillewaardering/handleiding.html)
 
 ## Functies
 

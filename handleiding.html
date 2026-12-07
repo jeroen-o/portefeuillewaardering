@@ -62,8 +62,8 @@ details summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px}
 </head>
 <body>
 <header><div class="wrap">
-  <a class="merk" href="home.html">Portefeuillewaardering</a>
-  <nav><a href="home.html">Home</a><a href="handleiding.html" class="actief">Handleiding</a><a href="index.html">Open de tool</a></nav>
+  <a class="merk" href="./">Portefeuillewaardering</a>
+  <nav><a href="./">Home</a><a href="handleiding.html" class="actief">Handleiding</a><a href="tool.html">Open de tool</a></nav>
 </div></header>
 
 <div class="wrap layout">
@@ -92,7 +92,7 @@ details summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px}
 
 <h2 id="starten">1. Starten</h2>
 <ul>
-  <li>Open de tool via <a href="index.html">deze link</a>. Er is geen account of installatie nodig; alles werkt in de browser, ook offline.</li>
+  <li>Open de tool via <a href="tool.html">deze link</a>. Er is geen account of installatie nodig; alles werkt in de browser, ook offline.</li>
   <li>Klik op <b>Demo laden</b> om een volledig fictieve voorbeeldportefeuille te zien. Handig om de tool te leren kennen.</li>
   <li>Voor een eigen waardering: herlaad de pagina (de demo verdwijnt) en vul het tabblad <b>Kantoor &amp; invoer</b> in, of importeer overzichten via <b>Import &amp; analyse</b>.</li>
 </ul>
@@ -246,9 +246,9 @@ details summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px}
 
 <h2 id="inbedden">10. Inbedden in een website</h2>
 <p><b>Google Sites:</b> kies <i>Invoegen → Insluiten → Via URL</i> en plak:</p>
-<pre>https://jeroen-o.github.io/portefeuillewaardering/</pre>
+<pre>https://jeroen-o.github.io/portefeuillewaardering/tool.html</pre>
 <p>Of gebruik <i>Insluitcode</i>:</p>
-<pre>&lt;iframe src="https://jeroen-o.github.io/portefeuillewaardering/" style="width:100%;height:1200px;border:0"&gt;&lt;/iframe&gt;</pre>
+<pre>&lt;iframe src="https://jeroen-o.github.io/portefeuillewaardering/tool.html" style="width:100%;height:1200px;border:0"&gt;&lt;/iframe&gt;</pre>
 <ul>
   <li>Afdrukken werkt ingebed via een nieuw venster. Downloads (Excel, scenario) gaan in een ingebedde versie ook via een nieuw venster met een downloadknop, omdat de beveiliging van de insluiting directe downloads vaak blokkeert.</li>
   <li>De tool gebruikt geen browseropslag, dus ook ingebed gaat er niets mis met bewaren, maar er wordt ook niets onthouden: sla scenario's op.</li>
@@ -282,7 +282,7 @@ details summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px}
 </article>
 </div>
 
-<footer><div class="wrap">Portefeuillewaardering · <a href="home.html">Home</a> · <a href="index.html">Open de tool</a> · Indicatieve waardering, geen juridisch of fiscaal advies.</div></footer>
+<footer><div class="wrap">Portefeuillewaardering · <a href="./">Home</a> · <a href="tool.html">Open de tool</a> · Indicatieve waardering, geen juridisch of fiscaal advies.</div></footer>
 <script>
 function afdrukken(){ let ingebed=false; try{ ingebed=window.self!==window.top; }catch(e){ ingebed=true; }
   if(ingebed) window.open(location.href.split('#')[0]+'#print','_blank'); else window.print(); }
